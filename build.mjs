@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { checkData } from './tools/check.mjs';
 
-const ORDER = ['util', 'art', 'data-base', 'data-cas-1', 'data-cas-2', 'data-cas-3', 'data-quiz', 'libre-nlp', 'libre-exam', 'libre-modeles-1', 'libre-modeles-2', 'libre-modeles-3', 'engine', 'libre-engine'];
+const ORDER = ['util', 'art', 'data-base', 'data-cas-1', 'data-cas-2', 'data-cas-3', 'data-quiz', 'data-quiz-2', 'libre-nlp', 'libre-exam', 'libre-modeles-1', 'libre-modeles-2', 'libre-modeles-3', 'libre-modeles-4', 'libre-modeles-5', 'engine', 'libre-engine'];
 
 const css = readFileSync('src/styles.css', 'utf8');
 const js = ORDER.map((n) => `/* ---------- ${n}.js ---------- */\n${readFileSync(`src/js/${n}.js`, 'utf8')}`).join('\n');

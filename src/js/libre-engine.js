@@ -58,11 +58,18 @@ function genLook(rnd, sexe, age, tpl, D) {
   return look;
 }
 
+/* Matières : sémiologie (UE5) ou hématologie (UE23) */
+const UE_OF = (s) => (BIO_SERV.has(s) ? 'ue23' : 'ue5');
+const UE_LBL = { tout: 'Tout mélanger', ue5: 'Sémiologie (UE5)', ue23: 'Hématologie (UE23)' };
+
 /* Choix du modèle : difficulté selon la nuit, pas de répétition récente, les jamais-vus favorisés */
 function pickTpl(rnd, nuit, hist) {
+  const ue = RUN && RUN.ue && RUN.ue !== 'tout' ? RUN.ue : null;
+  const base = MODELES.filter((m) => !ue || UE_OF(m.s) === ue);
   const maxD = nuit <= 1 ? 1 : nuit === 2 ? 2 : 3;
-  let pool = MODELES.filter((m) => m.diff <= maxD && !hist.slice(-14).includes(m.id));
-  if (pool.length < 4) pool = MODELES.filter((m) => m.diff <= maxD && !hist.slice(-3).includes(m.id));
+  let pool = base.filter((m) => m.diff <= maxD && !hist.slice(-14).includes(m.id));
+  if (pool.length < 4) pool = base.filter((m) => m.diff <= maxD && !hist.slice(-3).includes(m.id));
+  if (pool.length < 2) pool = base.filter((m) => !hist.slice(-3).includes(m.id));
   const lastS = hist.slice(-2).map((id) => MOD_BY[id] && MOD_BY[id].s);
   const vus = S().libre.vus;
   const w = pool.map((m) => {
@@ -123,6 +130,7 @@ function libAnswer(id) {
   const P = L.P;
   if (id === 'motif') return fillP(P.A.motif || P.ouv, P);
   if (P.A[id] != null) return fillP(P.A[id], P);
+  if (id === 'regles' && P.F && P.age >= 52) return 'Je suis ménopausée depuis plusieurs années.';
   const neg = NEG[id] || ['…'];
   return fillP(neg[hashStr(P.seed + id) % neg.length], P);
 }
@@ -138,17 +146,18 @@ function libHas(id) {
 
 /* ---------------- Garde sans fin : lancement ---------------- */
 function screenLibre() {
-  const lb = S().libre, run = lb.run;
+  const lb = S().libre, run = lb.run, ue = lb.ue || 'tout';
   const rec = lb.parties ? `<div class="records"><span>Record <b>${lb.best}</b> pts</span><span>Nuits <b>${lb.bestNuits}</b></span><span>Patients <b>${lb.patients}</b></span></div>` : '';
   render(`<div class="office-full">${officeHTML()}<div class="centerwrap">
     <div class="memo">
       <div class="memo-head">Garde sans fin</div>
-      ${run ? `<p>${esc(dr())}, ta garde t'attend : <b>nuit ${run.nuit}</b>, ${run.n} patient${run.n > 1 ? 's' : ''} vu${run.n > 1 ? 's' : ''}, <b>${run.score} points</b>, ${run.strikes} faute${run.strikes > 1 ? 's' : ''} grave${run.strikes > 1 ? 's' : ''}.</p>`
-    : `<p>${esc(dr())},</p><p>Cette nuit, pas de questions toutes faites. Les patients arrivent au hasard, tous services confondus. C'est toi qui tapes tes questions, qui choisis tes gestes dans la trousse, qui écris ton diagnostic et qui tamponnes l'orientation.</p>
+      ${run ? `<p>${esc(dr())}, ta garde t'attend : <b>nuit ${run.nuit}</b>, ${run.n} patient${run.n > 1 ? 's' : ''} vu${run.n > 1 ? 's' : ''}, <b>${run.score} points</b>, ${run.strikes} faute${run.strikes > 1 ? 's' : ''} grave${run.strikes > 1 ? 's' : ''}.</p><p class="fine">Matière : ${esc(UE_LBL[run.ue || 'tout'])}</p>`
+    : `<p>${esc(dr())},</p><p>Cette nuit, pas de questions toutes faites. Les patients arrivent au hasard${{ tout: ', tous services confondus', ue5: ', en sémiologie', ue23: ', en hématologie' }[ue] || ''}. C'est toi qui tapes tes questions, qui choisis tes gestes dans la trousse (biologie comprise), qui écris ton diagnostic et qui tamponnes l'orientation.</p>
       <p class="rule">« Trois fautes graves et je te retire ta garde. »</p>
       <p>Faute grave : une urgence vitale renvoyée ou prise trop tard, ou un patient noté E. Cinq patients notés A ou B d'affilée effacent une faute. Chaque nuit, quatre patients, et ça se corse.</p>`}
       <p class="sign">— Le Patron</p>
     </div>${rec}
+    ${run ? '' : `<div class="uepick"><span>Matière</span><div class="chips">${Object.entries(UE_LBL).map(([k, t]) => `<button class="chip ${ue === k ? 'on' : ''}" data-ue="${k}">${esc(t)}</button>`).join('')}</div></div>`}
     <div class="mrow center">${run ? '<button class="btn ghost" id="new">Recommencer</button><button class="btn big" id="go">Reprendre la garde</button>' : `<button class="btn big" id="go">${ico('sonnette')} Commencer la garde</button>`}</div>
     <button class="btn ghost" id="back">${ico('retour')} Bureau</button></div></div>`, 'scr-memo');
   $('#back').onclick = screenTitle;
@@ -160,10 +169,11 @@ function screenLibre() {
     if (RUN.idx >= NUIT_N && !RUN.cur) libNuitSuivante(); // fermé sur le compte-rendu du dernier patient de la nuit
     libStartPatient();
   };
-  if ($('#new')) $('#new').onclick = () => confirmBox('Abandonner la garde en cours ? Son score ne comptera pas.', 'Recommencer', 'Annuler', () => { lb.run = null; Save.write(); newRun(); });
+  if ($('#new')) $('#new').onclick = () => confirmBox('Abandonner la garde en cours ? Son score ne comptera pas.', 'Recommencer', 'Annuler', () => { lb.run = null; Save.write(); screenLibre(); });
+  bind('[data-ue]', (b) => { lb.ue = b.dataset.ue; Save.write(); Sfx.play('tick'); screenLibre(); });
 }
 function newRun() {
-  RUN = { seed: hashStr('netter' + Date.now() + Math.random()), nuit: 1, idx: 0, n: 0, score: 0, strikes: 0, streak: 0, hist: [], night: [], fautes: [], cur: null };
+  RUN = { seed: hashStr('netter' + Date.now() + Math.random()), nuit: 1, idx: 0, n: 0, score: 0, strikes: 0, streak: 0, hist: [], night: [], fautes: [], cur: null, ue: S().libre.ue || 'tout' };
   S().libre.run = RUN; Save.write();
   libStartPatient();
 }
@@ -522,9 +532,10 @@ function libGeste(id) {
   if (id === 'palp_abdo') return libPalp(v, res);
   if (id === 'ausc_cardio') return libAusc(v, res);
   const o = v && typeof v === 'object' ? v : null;
-  const txt = fillP(o ? o.r : v != null ? v : NORMAL[id] || 'Rien de particulier.', P);
-  if (id === 'otoscopie' || (o && o.img)) {
-    const img = (o && o.img) || 'tympan-norm';
+  const na = bioNA(P, id);
+  const txt = na ? BIO_NA : fillP(o ? o.r : v != null ? v : NORMAL[id] || 'Rien de particulier.', P);
+  if (!na && (id === 'otoscopie' || id === 'frottis' || (o && o.img))) {
+    const img = (o && o.img) || (id === 'frottis' ? 'frottis-normal' : 'tympan-norm');
     say(txt, 'Examen');
     const fig = img === 'zona' ? zonaSVG(P.D ? 'D' : 'G') : imgFor(img);
     const m = modal(`<div class="mtitle">${esc(titre)}</div><div class="figbox">${fig}</div><p class="finding">${esc(txt)}</p><div class="mrow"><button class="btn" data-a="ok">Noter</button></div>`, { cls: 'wide' });
@@ -783,6 +794,8 @@ function libFinish() {
   v.n++; v.best = bestGrade(v.best, R.grade); lb.vus[P.id] = v;
   R.nouvelle = v.n === 1;
   lb.patients++; if (R.dxv.k === 'juste') lb.dxOk++;
+  const rg = REGLES.filter((x) => (P.tpl.regle ? x.id === P.tpl.regle : x.s === P.s) && !S().regles[x.id]);
+  if (rg.length) { R.regle = rg[0]; S().regles[R.regle.id] = true; }
   S().xp += R.pct;
   lb.run = RUN;
   Save.write();
@@ -830,6 +843,7 @@ function libDebrief(R) {
       <div class="bars">${bars}<div class="bar total"><span>Total</span><div class="track"><i style="width:${R.pct}%"></i></div><b>${R.pct} %</b></div></div>
       <p class="gain">+${R.gain} points${RUN.nuit > 1 ? ` (×${String(multNuit(RUN.nuit)).replace('.', ',')}, nuit ${RUN.nuit})` : ''}${RUN.strikes && !over ? ` · série ${RUN.streak}/${SERIE_N} pour effacer une faute` : ''}</p>
       <p class="patron-say">« ${esc(pick(PATRON[R.grade]))} »<span>— Le Patron</span></p>
+      ${R.regle ? `<div class="memo rule-new"><div class="memo-head">Nouvelle règle du Patron · ${esc(SERV[R.regle.s].nom)}</div><p>« ${esc(R.regle.t)} »</p></div>` : ''}
       ${notes.length ? `<h4>Le Patron a noté</h4><ul class="redlist">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
       ${missQ ? `<h4>Ce que tu n'as pas demandé</h4><ul class="keylist">${missQ}</ul>` : '<h4>Interrogatoire complet.</h4>'}
       ${missE ? `<h4>Ce que tu n'as pas examiné</h4><ul class="keylist">${missE}</ul>` : '<h4>Examen complet.</h4>'}
@@ -850,6 +864,7 @@ function libDebrief(R) {
 function libAnswerFor(P, id) { const keep = L; L = { P }; const a = libAnswer(id); L = keep; return a; }
 function examTxtFor(P, id) {
   if (id === 'constantes') return P.constantes;
+  if (bioNA(P, id)) return BIO_NA;
   const v = P.E[id];
   return fillP(v && typeof v === 'object' ? v.r : v != null ? v : NORMAL[id], P);
 }

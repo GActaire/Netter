@@ -109,7 +109,7 @@ function screenTitle() {
   const rang = rangDe(S().xp);
   render(`<div class="office-full title-office">${officeHTML()}
     <div class="titlewrap">
-      <div class="plate"><h1>Netter</h1><p>Sémiologie · bêta</p></div>
+      <div class="plate"><h1>Netter</h1><p>Sémiologie · Hémato · bêta</p></div>
       <button class="idbadge" id="badge" aria-label="Modifier le badge"><b>${esc(dr())}</b><span>${esc(RANGS[rang].t)}</span><i>${S().xp} XP</i></button>
       <nav class="mainnav">
         <button class="tagbtn primary" data-go="libre">${ico('sonnette')}<span>Garde sans fin${S().libre.run ? `<small>reprendre · nuit ${S().libre.run.nuit}</small>` : '<small>tu tapes tes questions</small>'}</span></button>
@@ -118,7 +118,7 @@ function screenTitle() {
         <button class="tagbtn" data-go="quiz">${ico('eclair')}<span>Le Flash du Patron</span></button>
         <button class="tagbtn" data-go="reglages">${ico('roue')}<span>Réglages</span></button>
       </nav>
-      <p class="foot">${MODELES.length} maladies en garde sans fin · ${CASES.length} patients guidés · ${QUIZ.length} questions flash · contenu tiré de tes ronéos UE5</p>
+      <p class="foot">${MODELES.length} maladies en garde sans fin · ${CASES.length} patients guidés · ${QUIZ.length} questions flash · contenu tiré de tes ronéos UE5 et UE23</p>
     </div></div>`, 'scr-title');
   bind('[data-go]', (b) => { Sfx.play('paper'); ({ libre: screenLibre, gardes: screenGardes, carnet: screenCarnet, quiz: screenQuiz, reglages: screenReglages })[b.dataset.go](); });
   $('#badge').onclick = () => screenBadge(false);
@@ -133,7 +133,7 @@ function tickClock() {
 
 /* ================= TABLEAU DE GARDE ================= */
 function screenGardes() {
-  const cards = SERVICES.map((sv) => {
+  const cards = SERVICES.filter((sv) => CASES.some((c) => c.s === sv.id)).map((sv) => {
     const cs = CASES.filter((c) => c.s === sv.id);
     const gr = cs.map((c) => { const g = S().cas[c.id]; return g ? `<i class="pip g${g.best}" title="Meilleure note">${g.best}</i>` : '<i class="pip" title="Pas encore vu"></i>'; }).join('');
     return `<button class="folder" data-s="${sv.id}" style="--c:${sv.col}"><span class="ftab">${esc(sv.ab)}</span>
@@ -458,6 +458,8 @@ function doExam(i) {
   }
 }
 function imgFor(k) {
+  if (/^frottis-/.test(k)) return frottisSVG(k.slice(8));
+  if (k === 'petechies') return petechiesSVG();
   return { purpura: purpuraSVG(false), zona: zonaSVG(), lyell: lyellSVG(), 'tympan-chol': tympanSVG('chol'), 'tympan-norm': tympanSVG('normal') }[k] || '';
 }
 
@@ -913,7 +915,7 @@ function screenBulletin() {
 /* ================= CARNET ================= */
 let carnetTab = 'fiches';
 function screenCarnet() {
-  const tabs = [['fiches', 'Fiches'], ['libre', 'Sans fin'], ['savoir', 'Rang A et +++'], ['regles', 'Règles du Patron'], ['stats', 'Mes stats']];
+  const tabs = [['fiches', 'Fiches'], ['libre', 'Sans fin'], ['savoir', 'Rangs A, B, +++'], ['regles', 'Règles du Patron'], ['stats', 'Mes stats']];
   render(`<header class="hdr"><button class="ib" id="back" aria-label="Retour">${ico('retour')}</button><h2>Carnet de l'externe</h2><span></span></header>
     <nav class="ctabs">${tabs.map(([k, t]) => `<button class="${carnetTab === k ? 'on' : ''}" data-t="${k}">${t}</button>`).join('')}</nav>
     <div class="carnet" id="cbody"></div>`, 'scr-carnet');
@@ -921,7 +923,7 @@ function screenCarnet() {
   bind('[data-t]', (b) => { carnetTab = b.dataset.t; Sfx.play('paper'); screenCarnet(); });
   const B = $('#cbody');
   if (carnetTab === 'fiches') {
-    B.innerHTML = SERVICES.map((sv) => {
+    B.innerHTML = `<p class="fine">Les fiches des gardes guidées. Celles de l'hématologie se gagnent en garde sans fin (onglet « Sans fin »).</p>` + SERVICES.filter((sv) => CASES.some((c) => c.s === sv.id)).map((sv) => {
       const cs = CASES.filter((c) => c.s === sv.id);
       return `<section class="csec"><h3 style="--c:${sv.col}">${esc(sv.nom)}</h3><div class="fcards">${cs.map((c) => {
         const u = S().fiches[c.id], g = S().cas[c.id];
@@ -933,20 +935,20 @@ function screenCarnet() {
   } else if (carnetTab === 'libre') {
     carnetLibre(B);
   } else if (carnetTab === 'savoir') {
+    const ORD = { A: 0, B: 1, '+++': 2, ECOS: 3 };
     const rows = [];
-    CASES.forEach((c) => c.fiche.p.forEach(([t, tag]) => { if (tag === 'A' || tag === '+++' || tag === 'ECOS') rows.push({ t, tag, s: c.s }); }));
+    CASES.forEach((c) => c.fiche.p.forEach(([t, tag]) => { if (ORD[tag] != null) rows.push({ t, tag, s: c.s }); }));
     Object.entries(FICHES_L).forEach(([k, f]) => {
       const m = MODELES.find((x) => x.fiche === k);
-      f.p.forEach(([t, tag]) => { if (tag === 'A' || tag === '+++') rows.push({ t, tag, s: m ? m.s : 'general' }); });
+      f.p.forEach(([t, tag]) => { if (ORD[tag] != null) rows.push({ t, tag, s: m ? m.s : 'general' }); });
     });
+    QUIZ.forEach((q) => { if (q.t === 'A' || q.t === 'B') rows.push({ t: q.q + ' ' + q.o[0], q: q.q, a: q.o[0], tag: q.t, s: q.s }); });
     const seen = new Set();
     const uniq = rows.filter((r) => { if (seen.has(r.t)) return false; seen.add(r.t); return true; });
-    const qa = QUIZ.filter((q) => q.t === 'A');
-    B.innerHTML = `<p class="fine">Les ronéos ne marquent « rang A » que quelques notions (relation médecin-patient, définitions, ascite, ictère, diarrhées, constipation). Le reste est signalé « +++ » quand le prof a insisté.</p>
-      <section class="csec"><h3 style="--c:#8f2d2a">Rang A (écrit dans tes ronéos)</h3><ul class="fpts">${qa.map((q) => `<li>${tagChip('A')}<span><b>${esc(q.q)}</b> ${esc(q.o[0])}</span></li>`).join('')}${uniq.filter((r) => r.tag === 'A').map((r) => `<li>${tagChip('A')}<span>${esc(r.t)}</span></li>`).join('')}</ul></section>` +
+    B.innerHTML = `<p class="fine">Ce que tes ronéos marquent « rang A » ou « rang B », et ce sur quoi les profs ont insisté (+++). En sémiologie (UE5), seules quelques notions sont classées ; en hématologie (UE23), beaucoup plus. Les cours d'hémostase n'ont pas de rang : seulement des +++.</p>` +
       SERVICES.map((sv) => {
-        const rs = uniq.filter((r) => r.s === sv.id && r.tag !== 'A');
-        return rs.length ? `<section class="csec"><h3 style="--c:${sv.col}">${esc(sv.nom)}</h3><ul class="fpts">${rs.map((r) => `<li>${tagChip(r.tag)}<span>${esc(r.t)}</span></li>`).join('')}</ul></section>` : '';
+        const rs = uniq.filter((r) => r.s === sv.id).sort((a, b) => ORD[a.tag] - ORD[b.tag]);
+        return rs.length ? `<section class="csec"><h3 style="--c:${sv.col}">${esc(sv.nom)}</h3><ul class="fpts">${rs.map((r) => `<li>${tagChip(r.tag)}<span>${r.q ? `<b>${esc(r.q)}</b> ${esc(r.a)}` : esc(r.t)}</span></li>`).join('')}</ul></section>` : '';
       }).join('');
   } else if (carnetTab === 'regles') {
     B.innerHTML = `<ul class="rules">${REGLES.map((r) => S().regles[r.id] ? `<li><span class="rs">${r.s === '*' ? 'Toujours' : esc(SERV[r.s].nom)}</span>« ${esc(r.t)} »</li>` : `<li class="locked">${ico('cadenas')} Règle pas encore reçue</li>`).join('')}</ul>`;
@@ -1058,7 +1060,7 @@ function screenReglages() {
         <textarea id="code" rows="3" readonly></textarea><div class="mrow"><button class="btn ghost" id="copy">Copier le code</button></div>
         <textarea id="imp" rows="2" placeholder="Colle ici un code de sauvegarde"></textarea><div class="mrow"><button class="btn ghost" id="doimp">Importer</button></div></div>
       <div class="setrow"><span>Tout effacer</span><button class="btn ghost danger" id="reset">Réinitialiser</button></div>
-      <p class="fine">Netter · bêta · contenu tiré des ronéos UE5 Sémiologie (Tutorat des Étudiants Carabins Sudistes, Lyon Sud, 2026-27). Les « Rang A » sont ceux écrits dans les ronéos ; « +++ » = le prof a insisté.</p>
+      <p class="fine">Netter · bêta · contenu tiré des ronéos UE5 Sémiologie et UE23 Tissu sanguin (Tutorat des Étudiants Carabins Sudistes, Lyon Sud, 2026-27). Les « Rang A » et « Rang B » sont ceux écrits dans les ronéos ; « +++ » = le prof a insisté.</p>
     </div>`, 'scr-settings');
   $('#back').onclick = screenTitle;
   $('#badge').onclick = () => screenBadge(false);

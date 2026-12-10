@@ -13,7 +13,7 @@ export function checkData(code) {
   vm.runInContext(`${code}\n;globalThis.__out = { CASES, QUIZ, SERV, SECTIONS, EXAM_CATS, TAGS, THORAX_ZONES, ABDO_ZONES,
     MODELES: typeof MODELES !== 'undefined' ? MODELES : null, INTENTS: typeof INTENTS !== 'undefined' ? INTENTS : null, NEG: typeof NEG !== 'undefined' ? NEG : null,
     GESTE: typeof GESTE !== 'undefined' ? GESTE : null, NORMAL: typeof NORMAL !== 'undefined' ? NORMAL : null, FICHES_L: typeof FICHES_L !== 'undefined' ? FICHES_L : null,
-    ORIENT: typeof ORIENT !== 'undefined' ? ORIENT : null };`, ctx);
+    ORIENT: typeof ORIENT !== 'undefined' ? ORIENT : null, FROTTIS: typeof FROTTIS !== 'undefined' ? FROTTIS : [], REGLES };`, ctx);
   const { CASES, QUIZ, SERV, SECTIONS, EXAM_CATS, TAGS, THORAX_ZONES, ABDO_ZONES } = ctx.__out;
   const errors = [], warnings = [];
   const err = (id, m) => errors.push(`[${id}] ${m}`);
@@ -104,7 +104,8 @@ export function checkData(code) {
 
 /* Garde sans fin : modèles de patients, fiches, intentions et gestes */
 function checkLibre(o, err, warn) {
-  const { MODELES, INTENTS, NEG, GESTE, NORMAL, FICHES_L, ORIENT, CASES, SERV, TAGS, THORAX_ZONES, ABDO_ZONES } = o;
+  const { MODELES, INTENTS, NEG, GESTE, NORMAL, FICHES_L, ORIENT, CASES, SERV, TAGS, THORAX_ZONES, ABDO_ZONES, FROTTIS, REGLES } = o;
+  const imgOk = (k) => ['purpura', 'zona', 'lyell', 'tympan-chol', 'tympan-norm', 'petechies'].includes(k) || (/^frottis-/.test(k) && FROTTIS.includes(k.slice(8)));
   if (!MODELES) return '';
   const INT = Object.fromEntries(INTENTS.map((i) => [i.id, i]));
   INTENTS.forEach((i) => { if (!NEG[i.id]) err('NLP', `pas de réponse par défaut (NEG) pour « ${i.id} »`); });
@@ -125,7 +126,7 @@ function checkLibre(o, err, warn) {
       if (typeof v === 'string') return txt(id, `${tag}E.${k}`, v);
       if (!v || typeof v !== 'object' || typeof v.r !== 'string') return err(id, `${tag}E.${k} : objet sans résultat r`);
       txt(id, `${tag}E.${k}`, v.r);
-      if (v.img && !['purpura', 'zona', 'lyell', 'tympan-chol', 'tympan-norm'].includes(v.img)) err(id, `${tag}E.${k} : image inconnue`);
+      if (v.img && !imgOk(v.img)) err(id, `${tag}E.${k} : image inconnue (${v.img})`);
       if (k === 'palp_abdo') { if (v.q && !ZA.has(v.q)) err(id, `${tag}palp_abdo.q inconnu`); Object.keys(v.zr || {}).forEach((z) => { if (!ZA.has(z)) err(id, `${tag}palp_abdo.zr.${z} inconnu`); }); }
       if (k === 'ausc_cardio') { if (v.foyer && !ZT.has(v.foyer)) err(id, 'foyer inconnu'); Object.keys(v.res || {}).forEach((z) => { if (!ZT.has(z)) err(id, `res.${z} inconnu`); }); }
     });
@@ -134,6 +135,7 @@ function checkLibre(o, err, warn) {
     if (b.o) { if (!Object.keys(b.o).every((k) => ORI.has(k)) || !Object.values(b.o).some((v) => v === 1)) err(id, `${tag}orientation : clés ${[...ORI].join('/')} et un score 1 requis`); }
     if (b.u != null && typeof b.u !== 'number') err(id, `${tag}u doit être un nombre`);
     ['ouv', 'motif'].forEach((k) => txt(id, tag + k, b[k]));
+    if (b.E && b.E.frottis && typeof b.E.frottis === 'object' && b.E.frottis.img && !/^frottis-/.test(b.E.frottis.img)) err(id, `${tag}E.frottis : image de frottis attendue`);
   };
   MODELES.forEach((m) => {
     const id = 'modèle ' + m.id;
@@ -143,6 +145,7 @@ function checkLibre(o, err, warn) {
     if (!['M', 'F', 'MF'].includes(m.sexe)) err(id, 'sexe M, F ou MF');
     if (![1, 2, 3].includes(m.diff)) err(id, 'diff 1, 2 ou 3');
     if (!m.motif || !m.ind) err(id, 'motif ou ind manquant');
+    if (m.regle && !REGLES.some((r) => r.id === m.regle && r.s === m.s)) err(id, `règle « ${m.regle} » inconnue ou d'un autre service`);
     txt(id, 'ind', m.ind);
     (m.main || []).forEach((x) => { if (!INT[x]) err(id, `main « ${x} » inconnu`); });
     checkBlock(id, '', m);
@@ -166,7 +169,7 @@ function checkLibre(o, err, warn) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const ORDER = ['util', 'art', 'data-base', 'data-cas-1', 'data-cas-2', 'data-cas-3', 'data-quiz', 'libre-nlp', 'libre-exam', 'libre-modeles-1', 'libre-modeles-2', 'libre-modeles-3'];
+  const ORDER = ['util', 'art', 'data-base', 'data-cas-1', 'data-cas-2', 'data-cas-3', 'data-quiz', 'data-quiz-2', 'libre-nlp', 'libre-exam', 'libre-modeles-1', 'libre-modeles-2', 'libre-modeles-3', 'libre-modeles-4', 'libre-modeles-5'];
   const r = checkData(ORDER.map((n) => readFileSync(new URL(`../src/js/${n}.js`, import.meta.url), 'utf8')).join('\n'));
   console.log(r.summary);
   if (r.warnings.length) console.log('Avertissements :\n- ' + r.warnings.join('\n- '));

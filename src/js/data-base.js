@@ -9,6 +9,9 @@ const SERVICES = [
   { id: 'hge', nom: 'Hépato-gastro', ab: 'HGE', col: '#8c6d22', cours: 'Initiation HGE' },
   { id: 'chir', nom: 'Chirurgie digestive', ab: 'CHIR DIG', col: '#46683f', cours: 'Chirurgie digestive (examen de l\'appareil digestif)' },
   { id: 'orl', nom: 'ORL', ab: 'ORL', col: '#2f6170', cours: "Initiation à l'examen ORL" },
+  { id: 'hemato', nom: 'Hématologie', ab: 'HÉMATO', col: '#7a2335', cours: 'Hématopoïèse · Érythropoïèse · Insuffisance médullaire · SMP · Lymphocytes · Myélome (UE23)' },
+  { id: 'ih', nom: 'Immuno-hématologie', ab: 'IMMUNO-HÉMATO', col: '#3a4f7a', cours: 'Immuno-hématologie 1, 2 et 3 : groupes, RAI, grossesse, transfusion (UE23)' },
+  { id: 'hemostase', nom: 'Hémostase', ab: 'HÉMOSTASE', col: '#a1384e', cours: 'Coagulation · Régulation et fibrinolyse · Médicaments de l\'hémostase (UE23)' },
 ];
 const SERV = Object.fromEntries(SERVICES.map((s) => [s.id, s]));
 
@@ -32,6 +35,16 @@ const REGLES = [
   { id: 'r17', s: 'chir', t: 'Orifices herniaires : palpation systématique. Même ceux qu\'on oublie.' },
   { id: 'r18', s: 'orl', t: 'TILT pour décrire, VITA pour chercher, ASPECT pour conclure.' },
   { id: 'r19', s: 'orl', t: 'Vasculaire en premier, diabète jamais oublié.' },
+  { id: 'r20', s: 'hemato', t: 'Anémie microcytaire : ferritine et CRP. Le reste, le labo te le renvoie.' },
+  { id: 'r21', s: 'hemato', t: 'Neutropénie et fièvre : antibiotiques par voie veineuse, dans l\'heure. On réfléchit après.' },
+  { id: 'r22', s: 'hemato', t: 'Une thrombopénie ? Regarde le frottis avant de t\'affoler : l\'EDTA fait des agrégats.' },
+  { id: 'r23', s: 'hemato', t: 'Toute rate palpable est pathologique.' },
+  { id: 'r24', s: 'ih', t: 'Le bon produit au bon patient. Contrôle ultime au lit, même en urgence.' },
+  { id: 'r25', s: 'ih', t: 'Un anticorps un jour, un anticorps toujours.' },
+  { id: 'r26', s: 'ih', t: 'Un incident pendant une transfusion : on arrête, on garde la voie veineuse, on appelle.' },
+  { id: 'r27', s: 'hemostase', t: 'L\'INR, c\'est pour surveiller les AVK. Rien d\'autre.' },
+  { id: 'r28', s: 'hemostase', t: 'D-dimères négatifs, tu exclus. Positifs, tu n\'affirmes rien.' },
+  { id: 'r29', s: 'hemostase', t: 'Hémarthrose ou hématome profond : bilan de coagulation.' },
 ];
 
 const RANGS = [
@@ -99,6 +112,7 @@ const PATRON = {
 
 const TAGS = {
   A: { t: 'Rang A', cls: 'tag-a', d: 'Marqué « rang A » dans la ronéo' },
+  B: { t: 'Rang B', cls: 'tag-b', d: 'Marqué « rang B » dans la ronéo' },
   '+++': { t: '+++', cls: 'tag-p', d: 'Le prof a insisté (+++, « attention », « par cœur », « tombe à l\'exam »)' },
   ECOS: { t: 'ECOS', cls: 'tag-e', d: 'Cité comme attendu aux ECOS' },
 };

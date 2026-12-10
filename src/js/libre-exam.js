@@ -75,6 +75,34 @@ const TROUSSE = [
     ['dermoscopie', 'Dermoscopie'],
     ['ongles', 'Ongles et cuir chevelu'],
   ] },
+  { g: 'Biologie', i: 'tube', items: [
+    ['nfs', 'Hémogramme (NFS, plaquettes)'],
+    ['retic', 'Réticulocytes'],
+    ['frottis', 'Frottis sanguin'],
+    ['ferritine', 'Ferritine et CRP'],
+    ['b12', 'Vitamine B12 et folates'],
+    ['hemolyse', 'Bilan d\'hémolyse (bilirubine libre, haptoglobine, LDH)'],
+    ['tda', 'Test direct à l\'antiglobuline (Coombs direct)'],
+    ['electro_hb', 'Électrophorèse de l\'hémoglobine'],
+    ['coag', 'Bilan de coagulation (TP, TCA, fibrinogène)'],
+    ['facteurs', 'Dosage des facteurs de la coagulation'],
+    ['ddimeres', 'D-dimères'],
+    ['iono', 'Ionogramme, calcémie, créatinine'],
+    ['epp', 'Électrophorèse des protéines sériques'],
+    ['serologies', 'Sérologies virales (EBV, CMV, VIH avec accord)'],
+    ['parasito', 'Examen parasitologique des selles'],
+    ['immunopheno', 'Immunophénotypage des lymphocytes (cytométrie)'],
+    ['biomol', 'Biologie moléculaire sur sang (JAK2, BCR::ABL1)'],
+    ['myelogramme', 'Myélogramme'],
+    ['groupage', 'Groupage ABO-RH-K et RAI'],
+    ['hemocultures', 'Hémocultures'],
+  ] },
+  { g: 'Transfusion', i: 'poche', items: [
+    ['tr_stop', 'Arrêter la transfusion (garder la voie veineuse)'],
+    ['tr_verif', 'Vérifier identité, poche et fiche de délivrance'],
+    ['tr_carte', 'Contrôle ultime de compatibilité ABO au lit'],
+    ['tr_declar', 'Prévenir l\'EFS et l\'hémovigilant, déclarer'],
+  ] },
 ];
 const GESTE = {};
 TROUSSE.forEach((g) => g.items.forEach(([id, t]) => { GESTE[id] = { t, g: g.g }; }));
@@ -137,7 +165,36 @@ const NORMAL = {
   peau_totale: 'Pas de lésion suspecte sur l\'ensemble du tégument.',
   dermoscopie: 'Pas de lésion suspecte.',
   ongles: 'Ongles et cuir chevelu normaux.',
+  /* Biologie : valeurs normales des ronéos (UE23) */
+  nfs: 'Hb {147|134} g/L · VGM 89 fL · leucocytes 6,8 G/L (PNN 4,1 · lymphocytes 2,0 · éosinophiles 0,2) · plaquettes 246 G/L. Normal.',
+  retic: 'Réticulocytes 70 G/L (normaux).',
+  frottis: 'Frottis normal : globules rouges, leucocytes et plaquettes d\'aspect normal.',
+  ferritine: 'Ferritine 96 ng/mL (pas de carence) · CRP normale.',
+  b12: 'Vitamine B12 et folates normaux.',
+  hemolyse: 'Bilirubine libre, haptoglobine et LDH normales : pas d\'hémolyse.',
+  tda: 'Test direct à l\'antiglobuline négatif.',
+  electro_hb: 'HbA > 97,5 %, HbA2 normale, pas d\'hémoglobine anormale.',
+  coag: 'TP 94 % · TCA ratio 1,05 (normal < 1,2) · fibrinogène 3,1 g/L (normal 2-4 g/L).',
+  facteurs: 'Facteurs de la coagulation dans les valeurs normales (> 50 %).',
+  ddimeres: 'D-dimères < 500 ng/mL.',
+  iono: 'Ionogramme, calcémie et créatinine normaux.',
+  epp: 'Électrophorèse normale : pas de pic monoclonal, gammaglobulines normales.',
+  serologies: 'EBV : IgG anti-VCA et anti-EBNA positives, IgM négatives (infection ancienne). CMV et VIH négatifs.',
+  parasito: 'Pas de parasite retrouvé.',
+  immunopheno: 'Lymphocytes polyclonaux : pas de population monotypique.',
+  biomol: 'JAK2 V617F et BCR::ABL1 non détectés.',
+  myelogramme: 'Moelle de richesse normale, les trois lignées sont présentes et d\'aspect normal, pas d\'excès de blastes.',
+  groupage: 'Groupe A RH:1 (D+), K− (deux déterminations) · RAI négative.',
+  hemocultures: 'Hémocultures prélevées : résultats dans 24 à 48 h.',
+  tr_stop: 'Pas de transfusion en cours chez ce patient.',
+  tr_verif: 'Pas de transfusion en cours chez ce patient.',
+  tr_carte: 'Pas de transfusion en cours : pas de contrôle ultime à faire.',
+  tr_declar: 'Pas de transfusion en cours : rien à déclarer.',
 };
+/* Hors hématologie, le labo ne rend pas les bilans pendant la consultation : la clinique doit suffire. */
+const BIO_SERV = new Set(['hemato', 'ih', 'hemostase']);
+const BIO_NA = 'Prélèvement parti au labo : le résultat n\'arrivera pas avant la fin de la consultation. Ici, ton examen clinique doit suffire.';
+const bioNA = (P, id) => GESTE[id] && GESTE[id].g === 'Biologie' && id !== 'hemocultures' && P.E[id] == null && !BIO_SERV.has(P.s);
 
 /* Constantes normales tirées au sort, le modèle peut en remplacer certaines */
 function constantesTxt(over, rnd) {

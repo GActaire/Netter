@@ -1,6 +1,6 @@
 # Netter
 
-**Jeu de révision de sémiologie** — démo bêta.
+**Jeu de révision de sémiologie et d'hématologie** — démo bêta.
 Tu es médecin de garde au Pavillon N. Des patients franchissent ta porte : tu les accueilles, tu les interroges, tu les examines, puis tu tamponnes ta conclusion. Le Patron lit tout, et il note de A à E.
 
 > Direction artistique inspirée des jeux de paperasse façon *Death and Taxes* : bureau encré, fiches papier, tampons, journal du soir.
@@ -14,16 +14,24 @@ La progression (XP, fiches, stats, quiz) est enregistrée dans le navigateur. Po
 
 ## Ce qu'il y a dans la démo
 
-- **La garde sans fin** : des patients générés au hasard (61 maladies, tous les cours mélangés), et c'est **toi qui tapes tes questions**. Voir plus bas.
+- **La garde sans fin** : des patients générés au hasard (95 maladies, tous les cours mélangés, dont 34 d'hématologie), et c'est **toi qui tapes tes questions**. Voir plus bas.
 - **22 patients guidés** répartis sur 9 services : sémiologie générale (tutoriel), pneumo, cardio, neuro, rhumato, derma, HGE, chirurgie digestive, ORL. Questions à choisir : c'est le mode pour apprendre.
-- **208 questions flash** (« Le Flash du Patron ») avec répétition espacée : ce que tu rates revient plus souvent.
-- Un **carnet** : une fiche de cours débloquée par patient soigné, l'onglet « Rang A et +++ », les règles du Patron, tes stats.
+- **383 questions flash** (« Le Flash du Patron ») avec répétition espacée : ce que tu rates revient plus souvent. 175 d'entre elles portent sur l'hématologie (UE23).
+- Un **carnet** : une fiche de cours débloquée par patient soigné, l'onglet « Rangs A, B, +++ », les règles du Patron, tes stats.
+
+### L'hématologie (UE23)
+
+Les 13 cours de l'UE23 sont dans la garde sans fin et dans le Flash : hématopoïèse et hémogramme, érythropoïèse et anémies, insuffisance médullaire, thrombopénie et neutropénie, syndromes myéloprolifératifs et hyperéosinophilie, lymphocytes et lymphomes, myélome, rate et adénopathies, immuno-hématologie (groupes, RAI, grossesse, transfusion et incidents transfusionnels), coagulation, régulation et fibrinolyse, médicaments de l'hémostase.
+
+- La trousse a un groupe **Biologie** : hémogramme, réticulocytes, frottis (vu au microscope), ferritine et CRP, B12 et folates, bilan d'hémolyse, test direct à l'antiglobuline, électrophorèses, bilan de coagulation, facteurs, D-dimères, ionogramme et calcémie, sérologies, parasitologie des selles, immunophénotypage, biologie moléculaire, myélogramme, groupage et RAI, hémocultures. Pour les patients hors hématologie, le labo ne rend pas les résultats pendant la consultation : la clinique doit suffire.
+- Un groupe **Transfusion** pour les incidents transfusionnels : arrêter la transfusion, vérifier l'identité et la poche, contrôle ultime au lit, déclarer.
+- Les patients d'hématologie ne sont pas (encore) dans les gardes guidées.
 
 ### La garde sans fin
 
 - Chaque patient est tiré au sort : maladie, âge, sexe, côté atteint, métier, visage. Le même modèle ne revient pas tout de suite, et ceux que tu n'as jamais vus passent en priorité.
 - **Tu tapes ce que tu dis** : l'accueil (bonjour, son nom, te présenter, question ouverte), puis tes questions, une idée à la fois. Le patient comprend les fautes de frappe, les abréviations (atcd, ttt, dcp…) et la dictée vocale du clavier. Sous chaque question, le jeu affiche ce qu'il a compris ; si ta phrase est ambiguë, il te propose deux interprétations.
-- **L'examen** : une trousse complète de 58 gestes rangés par appareil. Chaque geste coûte une minute, et seuls les gestes utiles comptent. Palpation des 9 quadrants, auscultation foyer par foyer, vitropression, otoscopie et peau totale sont jouables.
+- **L'examen** : une trousse complète de 82 gestes rangés par appareil, biologie comprise. Chaque geste coûte une minute, et seuls les gestes utiles comptent. Palpation des 9 quadrants, auscultation foyer par foyer, vitropression, otoscopie et peau totale sont jouables.
 - **La conclusion** : tu écris ton diagnostic (avec des suggestions pendant la frappe), puis tu tamponnes l'orientation : URGENCES, AVIS / BILAN RAPIDE ou DOMICILE.
 - **Les nuits** : 4 patients par nuit. Chaque nuit, les patients sont plus difficiles, tu as moins de temps et les points valent plus.
 - **Les fautes graves** : une urgence vitale renvoyée ou prise trop tard, ou un patient noté E. À la troisième, le Patron te retire ta garde. Cinq patients notés A ou B d'affilée effacent une faute. Ton record est gardé.
@@ -38,11 +46,11 @@ La progression (XP, fiches, stats, quiz) est enregistrée dans le navigateur. Po
 5. **Conclusion** : regrouper les signes, nommer le syndrome, rassurer le patient sur ce qui l'inquiète, puis tamponner l'orientation.
 6. **Compte-rendu** : note par catégorie, ce que tu as oublié, la fiche du cours. En fin de garde, *Le Bulletin de Netter* raconte ta soirée.
 
-### Rangs A et +++
+### Rangs A, B et +++
 
-Le contenu vient **uniquement des ronéos UE5 Sémiologie** (Tutorat Lyon Sud, 2026-2027). Dans ces ronéos, seules quelques notions sont explicitement marquées « rang A » (relation médecin-patient et définitions, ictère, ascite, diarrhées, constipation et signes d'alarme). Aucune n'est marquée « rang B ». Le jeu affiche donc :
+Le contenu vient **uniquement des ronéos UE5 Sémiologie et UE23 Tissu sanguin** (Tutorat Lyon Sud, 2026-2027). En sémiologie, seules quelques notions sont explicitement marquées « rang A » (relation médecin-patient et définitions, ictère, ascite, diarrhées, constipation et signes d'alarme). En hématologie, beaucoup plus de notions sont classées A ou B ; les trois cours d'hémostase n'ont pas de rang. Le jeu affiche donc :
 
-- **Rang A** : seulement quand la ronéo l'écrit ;
+- **Rang A** et **Rang B** : seulement quand la ronéo l'écrit ;
 - **+++** : quand le prof a insisté (« +++ », « par cœur », « tombe à l'exam ») ;
 - **ECOS** : quand c'est cité comme attendu aux ECOS.
 
@@ -59,10 +67,11 @@ src/
   index.template.html   gabarit (polices, filtre d'encre)
   styles.css            direction artistique
   js/util.js            sauvegarde, sons, petits outils
-  js/art.js             dessins (portraits, thorax, abdomen, peau, tympan, tampons)
+  js/art.js             dessins (portraits, thorax, abdomen, peau, tympan, frottis sanguins, tampons)
   js/data-base.js       services, règles du Patron, rangs, objectifs
   js/data-cas-*.js      les patients
-  js/data-quiz.js       les questions flash
+  js/data-quiz.js       les questions flash (sémiologie)
+  js/data-quiz-2.js     les questions flash (hématologie)
   js/engine.js          le moteur du jeu (gardes guidées, carnet, flash)
   js/libre-nlp.js       garde sans fin : compréhension des questions tapées
   js/libre-exam.js      garde sans fin : la trousse d'examen et les résultats normaux
@@ -117,7 +126,7 @@ MOD('ma-maladie', {
 });
 ```
 
-Repères dans les textes : `{e}` (e au féminin), `{cd}` / `{cdf}` (droit·e ou gauche), `{il}` / `{Il}`, `{monsieur|madame}`, `{job}`. `tools/check.mjs` vérifie chaque intention, chaque geste, chaque fiche et chaque repère.
+Repères dans les textes : `{e}` (e au féminin), `{cd}` / `{cdf}` (droit·e ou gauche), `{il}` / `{Il}`, `{monsieur|madame}`, `{job}`. Un frottis anormal s'écrit `frottis: { img: 'frottis-schizo', r: '…' }` (images : normal, micro, macro, sphero, schizo, drepano, blastes, llc, mni, rouleaux, agregats, myelemie, hypereo). `tools/check.mjs` vérifie chaque intention, chaque geste, chaque fiche et chaque repère.
 
 ---
 

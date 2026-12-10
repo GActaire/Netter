@@ -239,6 +239,8 @@ const ICONS = {
   son: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
   muet: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>',
   sonnette: '<path d="M4 18h16M6 18a6 6 0 0 1 12 0M12 9V7M10 7h4"/>',
+  tube: '<path d="M8 3h8M10 3v14.5a2 2 0 0 0 4 0V3"/><path d="M10 11h4"/>',
+  poche: '<rect x="6" y="3.5" width="12" height="13" rx="3"/><path d="M12 16.5V21M9.5 8h5M9.5 11.5h5"/>',
 };
 function ico(name, cls = '') {
   return `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -356,6 +358,97 @@ function purpuraSVG(pressed = false) {
   if (pressed) s += `<rect x="118" y="120" width="78" height="62" rx="6" fill="rgba(220,240,248,.45)" stroke="#5b7e8c" stroke-width="2.4"/><path d="M124,128 l20,0" stroke="#fff" stroke-width="3" opacity=".7"/>`;
   return `<svg class="diag" viewBox="0 0 300 300" role="img" aria-label="Jambe : taches rouge violacé">${s}</svg>`;
 }
+/* ---------- Purpura pétéchial (thrombopénie) ---------- */
+function petechiesSVG() {
+  const r = seeded(54);
+  let s = `<rect width="300" height="300" fill="#e9dcc0"/>`;
+  s += `<path d="M96,0 C84,90 92,170 110,300 L196,300 C214,170 220,90 206,0Z" fill="${SKINS[0]}" stroke="${INK}" stroke-width="3"/>`;
+  [[126, 92, 24, 15], [178, 214, 20, 13]].forEach(([x, y, rx, ry]) => {
+    s += `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#6d5a8c" opacity=".35"/><ellipse cx="${x + 3}" cy="${y + 2}" rx="${rx * 0.6}" ry="${ry * 0.6}" fill="#5a4a7a" opacity=".3"/>`;
+  });
+  for (let i = 0; i < 120; i++) {
+    const y = 20 + r() * 270, x = 108 + r() * 92 + (y > 200 ? 4 : 0);
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.9 + r() * 1.1).toFixed(1)}" fill="${r() < 0.5 ? '#9b2f45' : '#7a2b4d'}"/>`;
+  }
+  s += `<text x="14" y="290" class="svgt sm">pétéchies et ecchymoses</text>`;
+  return `<svg class="diag" viewBox="0 0 300 300" role="img" aria-label="Jambe : purpura pétéchial et ecchymoses">${s}</svg>`;
+}
+
+/* ---------- Frottis sanguin vu au microscope ---------- */
+const FROTTIS = ['normal', 'micro', 'macro', 'sphero', 'schizo', 'drepano', 'blastes', 'llc', 'mni', 'rouleaux', 'agregats', 'myelemie', 'hypereo'];
+const FROTTIS_LBL = {
+  normal: 'frottis normal', micro: 'globules rouges petits et pâles', macro: 'macrocytes et polynucléaire hypersegmenté', sphero: 'sphérocytes', schizo: 'schizocytes',
+  drepano: 'drépanocytes', blastes: 'blastes', llc: 'petits lymphocytes et ombres de Gumprecht', mni: 'grands lymphocytes hyperbasophiles', rouleaux: 'hématies en rouleaux',
+  agregats: 'agrégats plaquettaires', myelemie: 'myélémie et basophile', hypereo: 'polynucléaires éosinophiles',
+};
+function frottisSVG(kind = 'normal') {
+  const k = FROTTIS.includes(kind) ? kind : 'normal';
+  const r = seeded(500 + FROTTIS.indexOf(k) * 37);
+  const RB = '#e2a39c', RBc = '#f3d6ce', RBs = '#c47c75', NU = '#5b3f86', NUd = '#3e2a63';
+  const f = (n) => n.toFixed(1);
+  const gr = (x, y, rad = 12.5, pal = 4.6, fill = RB) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(rad)}" fill="${fill}" stroke="${RBs}" stroke-width="1"/>` + (pal ? `<circle cx="${f(x)}" cy="${f(y)}" r="${f(pal)}" fill="${RBc}"/>` : '');
+  const plaq = (x, y) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(1.6 + r() * 1.2)}" fill="#7d5aa6"/>`;
+  const lobes = (x, y, n, rr = 5, ring = 8) => {
+    let d = '', pts = [];
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * (n > 4 ? 1.75 : 1.6) + 0.3; pts.push([x + Math.cos(a) * ring, y + Math.sin(a) * ring * 0.9]); }
+    pts.forEach(([px, py], i) => { d += `<circle cx="${f(px)}" cy="${f(py)}" r="${rr}" fill="${NU}"/>`; if (i) d += `<path d="M${f(pts[i - 1][0])},${f(pts[i - 1][1])} L${f(px)},${f(py)}" stroke="${NU}" stroke-width="1.4"/>`; });
+    return d;
+  };
+  const pnn = (x, y, n = 3) => n > 4
+    ? `<circle cx="${f(x)}" cy="${f(y)}" r="22" fill="#efdbe1" stroke="#c9a9b6" stroke-width="1"/>` + lobes(x, y, n, 3.6, 12.5)
+    : `<circle cx="${f(x)}" cy="${f(y)}" r="17" fill="#efdbe1" stroke="#c9a9b6" stroke-width="1"/>` + lobes(x, y, n, 5);
+  const lympho = (x, y, rad = 11) => {
+    let d = `<circle cx="${f(x)}" cy="${f(y)}" r="${f(rad)}" fill="#a9bde3"/><circle cx="${f(x + 0.6)}" cy="${f(y)}" r="${f(rad - 2.2)}" fill="${NU}"/>`;
+    for (let i = 0; i < 6; i++) d += `<circle cx="${f(x - 5 + r() * 10)}" cy="${f(y - 5 + r() * 10)}" r="1.5" fill="${NUd}"/>`;
+    return d;
+  };
+  const ombre = (x, y) => { let d = ''; for (let i = 0; i < 9; i++) d += `<circle cx="${f(x - 7 + r() * 14)}" cy="${f(y - 6 + r() * 12)}" r="${f(3 + r() * 3)}" fill="#8a76b5" opacity=".35"/>`; return d; };
+  const blaste = (x, y) => `<circle cx="${f(x)}" cy="${f(y)}" r="19" fill="#9db3df" stroke="#7d95c8" stroke-width="1"/><circle cx="${f(x - 1)}" cy="${f(y)}" r="14.5" fill="#7c62b0"/><circle cx="${f(x - 4)}" cy="${f(y - 3)}" r="3" fill="#a493cf"/><circle cx="${f(x + 4)}" cy="${f(y + 4)}" r="2.6" fill="#a493cf"/>`;
+  const hyperbaso = (x, y) => `<path d="M${f(x - 22)},${f(y)} C${f(x - 22)},${f(y - 22)} ${f(x + 6)},${f(y - 26)} ${f(x + 20)},${f(y - 12)} C${f(x + 30)},${f(y - 2)} ${f(x + 18)},${f(y + 22)} ${f(x)},${f(y + 20)} C${f(x - 12)},${f(y + 19)} ${f(x - 22)},${f(y + 12)} ${f(x - 22)},${f(y)}Z" fill="#5d82c6" stroke="#3f63a6" stroke-width="1.2"/><ellipse cx="${f(x - 6)}" cy="${f(y - 2)}" rx="10" ry="9" fill="${NU}"/>`;
+  const sickle = (x, y, a) => `<path transform="rotate(${f(a)} ${f(x)} ${f(y)})" d="M${f(x - 17)},${f(y + 2)} Q${f(x)},${f(y - 16)} ${f(x + 17)},${f(y + 2)} Q${f(x)},${f(y - 6)} ${f(x - 17)},${f(y + 2)}Z" fill="#cf7b73" stroke="${RBs}" stroke-width="1"/>`;
+  const frag = (x, y, a) => `<path transform="rotate(${f(a)} ${f(x)} ${f(y)})" d="M${f(x - 8)},${f(y + 6)} L${f(x)},${f(y - 9)} L${f(x + 9)},${f(y + 5)} Q${f(x)},${f(y + 1)} ${f(x - 8)},${f(y + 6)}Z" fill="#d98b84" stroke="${RBs}" stroke-width="1"/>`;
+  const eo = (x, y) => { let d = `<circle cx="${f(x)}" cy="${f(y)}" r="16" fill="#f2c9a6" stroke="#d9a47c" stroke-width="1"/>`; for (let i = 0; i < 26; i++) d += `<circle cx="${f(x - 12 + r() * 24)}" cy="${f(y - 12 + r() * 24)}" r="1.8" fill="#e0773a"/>`; return d + `<circle cx="${f(x - 6)}" cy="${f(y)}" r="5" fill="${NU}"/><circle cx="${f(x + 6)}" cy="${f(y)}" r="5" fill="${NU}"/>`; };
+  const baso = (x, y) => { let d = `<circle cx="${f(x)}" cy="${f(y)}" r="13" fill="#c8b7dc"/>`; for (let i = 0; i < 22; i++) d += `<circle cx="${f(x - 9 + r() * 18)}" cy="${f(y - 9 + r() * 18)}" r="2" fill="${NUd}"/>`; return d; };
+  const myelo = (x, y) => `<circle cx="${f(x)}" cy="${f(y)}" r="18" fill="#f1d9cc" stroke="#d6b5a5" stroke-width="1"/><circle cx="${f(x + 4)}" cy="${f(y - 1)}" r="9.5" fill="${NU}"/>`;
+  /* Cellules spéciales à placer, puis globules rouges autour */
+  const special = [];
+  const put = (x, y, rad, svg) => special.push({ x, y, rad, svg });
+  if (k === 'normal') { put(110, 120, 18, pnn(110, 120)); }
+  if (k === 'macro') { put(150, 150, 23, pnn(150, 150, 6)); }
+  if (k === 'blastes') [[96, 100], [190, 120], [140, 200], [210, 210]].forEach(([x, y]) => put(x, y, 21, blaste(x, y)));
+  if (k === 'llc') {
+    [[90, 90], [150, 80], [210, 110], [100, 170], [170, 160], [230, 190], [130, 230], [70, 130]].forEach(([x, y]) => put(x, y, 12, lympho(x, y)));
+    [[195, 225], [60, 200], [140, 125]].forEach(([x, y]) => put(x, y, 13, ombre(x, y)));
+  }
+  if (k === 'mni') [[100, 110], [196, 168], [120, 214]].forEach(([x, y]) => put(x, y, 26, hyperbaso(x, y)));
+  if (k === 'myelemie') {
+    put(90, 100, 18, pnn(90, 100)); put(210, 92, 18, pnn(210, 92, 4)); put(150, 216, 18, pnn(150, 216));
+    put(150, 120, 19, myelo(150, 120)); put(222, 180, 19, myelo(222, 180)); put(80, 190, 14, baso(80, 190));
+  }
+  if (k === 'hypereo') [[100, 110], [200, 140], [130, 210]].forEach(([x, y]) => put(x, y, 17, eo(x, y)));
+  if (k === 'agregats') [[110, 120], [196, 200]].forEach(([x, y]) => { let d = ''; for (let i = 0; i < 16; i++) d += plaq(x - 10 + r() * 20, y - 8 + r() * 16); put(x, y, 15, d); });
+  let s = `<defs><clipPath id="frc-${k}"><circle cx="150" cy="150" r="136"/></clipPath></defs><rect width="300" height="300" fill="#231c19"/><circle cx="150" cy="150" r="138" fill="#f3e9dc" stroke="#4a3d34" stroke-width="4"/><g clip-path="url(#frc-${k})">`;
+  const gap = k === 'micro' ? 25 : k === 'macro' ? 36 : 30;
+  for (let gy = 22; gy < 290; gy += gap) for (let gx = 22; gx < 290; gx += gap) {
+    const x = gx + (r() - 0.5) * gap * 0.5, y = gy + (r() - 0.5) * gap * 0.5;
+    if (Math.hypot(x - 150, y - 150) > 140) continue;
+    if (special.some((c) => Math.hypot(x - c.x, y - c.y) < c.rad + 12)) continue;
+    const u = r();
+    if (k === 'micro') s += gr(x, y, 7.5 + r() * 3.5, 4.5 + r() * 1.2, '#ebbab3');
+    else if (k === 'macro') s += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(15 + r() * 2)}" ry="${f(13 + r() * 2)}" fill="${RB}" stroke="${RBs}" stroke-width="1"/><circle cx="${f(x)}" cy="${f(y)}" r="3.4" fill="${RBc}"/>`;
+    else if (k === 'sphero' && u < 0.45) s += gr(x, y, 9, 0, '#cf7b73');
+    else if (k === 'schizo' && u < 0.3) s += frag(x, y, r() * 360);
+    else if (k === 'drepano' && u < 0.32) s += sickle(x, y, r() * 360);
+    else if (k === 'rouleaux' && u < 0.7) { const a = r() * 180; for (let j = 0; j < 4; j++) { const dx = Math.cos((a * Math.PI) / 180) * j * 6, dy = Math.sin((a * Math.PI) / 180) * j * 6; s += gr(x + dx, y + dy, 11.5, 0); } }
+    else if (k === 'blastes' && u < 0.35) continue;
+    else s += gr(x, y);
+    if ((k === 'micro' && r() < 0.22) || r() < 0.06) s += plaq(x + 14, y + 13);
+  }
+  special.forEach((c) => { s += c.svg; });
+  s += `</g><text x="150" y="296" text-anchor="middle" class="svgt sm" style="fill:#e9dcc0">× 1000</text>`;
+  return `<svg class="diag" viewBox="0 0 300 300" role="img" aria-label="Frottis sanguin au microscope : ${FROTTIS_LBL[k]}">${s}</svg>`;
+}
+
 function lyellSVG() {
   const r = seeded(12);
   let s = `<rect width="300" height="300" fill="#e9dcc0"/>`;
