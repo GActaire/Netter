@@ -117,6 +117,7 @@ function genPatient(seed, nuit, hist, force) {
   P.main.forEach((id) => { if (P.A[id] == null) P.A[id] = /^oui\b/i.test(desc) ? desc : 'Oui. ' + desc; });
   if (!P.A.douleur && (P.A.dl_siege || P.A.dl_type)) P.A.douleur = 'Oui. ' + (P.A.dl_siege || P.A.dl_type);
   P.constantes = constantesTxt(P.E.constantes, seeded(seed + 7));
+  P.vie = genVie(P);
   return P;
 }
 
@@ -194,6 +195,7 @@ function libStartPatient() {
     prep: { sha: false, cons: false }, prepAvant: { sha: false, cons: false }, examine: false,
     obs: { hdm: [], atcd: [], ttt: [], vie: [], att: [], exam: [] }, open: {},
     dx: '', orient: null, urgPress: null, urgAt: null, recours: false, pnotes: [], inqFound: false, comm: {}, misses: 0,
+    jargon: {}, hostile: false, hostileInit: false, nRep: 0,
   };
   renderLibre();
   setTimeout(() => { const w = $('.pwrap'); if (w) w.classList.add('in'); }, 60);
@@ -383,16 +385,22 @@ function libAccueil(text) {
   }
   L.phase = 'interro';
   const bad = (!A.salut && !A.presente) || A.tutoie || A.familier;
-  L.trust = bad ? 0 : 1;
+  L.trust = bad || P.vie.temp === 'mefiant' ? 0 : 1;
+  if (P.vie.temp === 'difficile') { L.hostile = true; L.hostileInit = true; }
   const ok = (b) => (b ? '✓' : '✗');
   toast(`Accueil · bonjour ${ok(A.salut)} · son nom ${ok(A.nom)} · te présenter ${ok(A.presente)} · question ouverte ${ok(A.ouverte)}`, A.salut && A.presente && A.ouverte && !bad ? 'ok' : 'ko');
   if (A.tutoie) libNote('On vouvoie le patient (sauf enfant ou ado).');
   else if (A.familier) libNote('« Salut » ? On dit bonjour, Monsieur ou Madame.');
   Sfx.play(bad ? 'ko' : 'ok');
-  const ouv = fillP(P.ouv, P);
+  let ouv = fillP(P.ouv, P);
   L.asked.motif = 1;
+  if (L.hostile) {
+    ouv = fillP(DIFFICILE_ENTREE[hashStr(P.seed + 'e') % DIFFICILE_ENTREE.length], P) + ' ' + ouv;
+    if (!S().libre.hostileVu) { S().libre.hostileVu = true; setTimeout(() => toast('Patient désagréable : ne le prends pas pour toi. Une phrase d\'empathie ou une reformulation peut tout changer.', 'patron'), 900); }
+  }
   libLog({ w: 'pt', t: ouv }); say(ouv, pnameL());
   if (bad) libLog({ w: 'sys', t: fillP('({Il} semble sur ses gardes.)', P) });
+  else if (P.vie.temp === 'mefiant') libLog({ w: 'sys', t: fillP('({Il} croise les bras, sur la réserve.)', P) });
   libDraw();
   if (parsed.id && parsed.id !== 'motif' && !parsed.alt && !bad) setTimeout(() => { if (L && L.phase === 'interro') libAsk(parsed.id); }, 400);
 }
@@ -423,6 +431,15 @@ function libQuestion(text) {
   }
   if (NLP.tutoie(text) && !L.tutNoted) { L.tutNoted = true; L.tutoieInterro = true; libNote('On vouvoie le patient (sauf enfant ou ado).'); }
   const r = NLP.parse(text, libHas);
+  // Patient désagréable : une phrase d'empathie tapée l'apaise (puis on répond à la question s'il y en a une)
+  const emp = EMPATHIE_RE.test(nt), question = /\?/.test(text);
+  if (L.hostile && emp) {
+    libLog({ w: 'dr', t: text }); L.tI = Math.max(0, L.tI - 1); libApaise('texte'); libTimers();
+    if (question && r.id && !r.alt) setTimeout(() => { if (L && L.phase === 'interro') libAsk(r.id); }, 500);
+    return;
+  }
+  if (libJargon(text, nt)) return;
+  if (emp && (!r.id || !question)) { libComm('empathie', text); return; }
   if (!r.id) {
     libLog({ w: 'dr', t: text });
     const a = fillP(PARDON[L.misses % PARDON.length], P);
@@ -438,7 +455,7 @@ function libQuestion(text) {
 
 function libAsk(id) {
   const P = L.P, it = INT[id];
-  if (L.asked[id]) { const a = libAnswer(id); libLog({ w: 'pt', t: a }); say(a, pnameL()); return; }
+  if (L.asked[id]) { const a = (L.hostile ? 'Je vous l\'ai déjà dit ! ' : '') + libAnswer(id); libLog({ w: 'pt', t: a }); say(a, pnameL()); return; }
   if (L.tI <= 0) {
     libLog({ w: 'sys', t: 'Plus de temps pour l\'interrogatoire : examine, ou conclus.' });
     toast('Plus de temps pour l\'interrogatoire.', 'ko');
@@ -456,18 +473,25 @@ function libAsk(id) {
   const a = libAnswer(id);
   if (id === 'inquiet' || id === 'attentes') L.inqFound = true;
   (L.obs[it.sec] || L.obs.hdm).push({ q: it.q, a });
-  libLog({ w: 'pt', t: a }); say(a, pnameL());
+  const dit = voix(P, id, a, ++L.nRep);
+  libLog({ w: 'pt', t: dit }); say(dit, pnameL());
   libTimers(); libAskState();
   if (L.tI === 0) { libLog({ w: 'sys', t: 'Temps d\'interrogatoire écoulé.' }); toast('Temps d\'interrogatoire écoulé : examine, puis conclus.', 'patron'); }
 }
 
-function libComm(id) {
+function libComm(id, texte) {
   if (!L || L.busy || L.phase !== 'interro') return;
   if (L.tI <= 0) { toast('Plus de temps pour l\'interrogatoire.', 'ko'); return; }
   L.tI--; Sfx.play('tick');
   L.comm[id] = (L.comm[id] || 0) + 1;
   const P = L.P, c = COMM.find((x) => x.id === id);
-  libLog({ w: 'dr', t: { silence: '(Tu laisses un silence.)', empathie: '« Je comprends que ce soit difficile pour vous. »', reformuler: '(Tu reformules ce que le patient vient de dire.)' }[id] });
+  libLog({ w: 'dr', t: texte || { silence: '(Tu laisses un silence.)', empathie: '« Je comprends que ce soit difficile pour vous. »', reformuler: '(Tu reformules ce que le patient vient de dire.)' }[id] });
+  if (L.hostile) {
+    if (id !== 'silence' && libApaise(id)) { if (L.trust === 0) L.trust = 1; libTimers(); libAskState(); return; }
+    const a = fillP('({Il} continue sur sa lancée.) Et personne ne m\'a proposé ne serait-ce qu\'un verre d\'eau !', P);
+    libLog({ w: 'pt', t: a }); say(a, pnameL()); libTimers(); libAskState();
+    return;
+  }
   let a;
   if (id === 'silence' && !L.inqFound && P.A.inquiet) {
     L.inqFound = true; L.asked.inquiet = 1; a = libAnswer('inquiet');
@@ -532,12 +556,13 @@ function libGeste(id) {
   if (id === 'palp_abdo') return libPalp(v, res);
   if (id === 'ausc_cardio') return libAusc(v, res);
   const o = v && typeof v === 'object' ? v : null;
-  const na = bioNA(P, id);
-  const txt = na ? BIO_NA : fillP(o ? o.r : v != null ? v : NORMAL[id] || 'Rien de particulier.', P);
-  if (!na && (id === 'otoscopie' || id === 'frottis' || (o && o.img))) {
-    const img = (o && o.img) || (id === 'frottis' ? 'frottis-normal' : 'tympan-norm');
+  const na = naTxt(P, id);
+  const txt = na || fillP(o ? o.r : v != null ? v : NORMAL[id] || 'Rien de particulier.', P);
+  const DEF_IMG = { frottis: 'frottis-normal', otoscopie: 'tympan-norm', epp: 'epp-normal' };
+  const img = !na && ((o && o.img) || (v == null ? DEF_IMG[id] : null));
+  const fig = img ? imgFor(img, P.D ? 'D' : 'G') : '';
+  if (fig) {
     say(txt, 'Examen');
-    const fig = img === 'zona' ? zonaSVG(P.D ? 'D' : 'G') : imgFor(img);
     const m = modal(`<div class="mtitle">${esc(titre)}</div><div class="figbox">${fig}</div><p class="finding">${esc(txt)}</p><div class="mrow"><button class="btn" data-a="ok">Noter</button></div>`, { cls: 'wide' });
     m.querySelector('[data-a=ok]').onclick = () => { m.close(); res(txt); };
     return;
@@ -744,6 +769,7 @@ function libScore() {
   if (L.examine) { rel += (L.prepAvant.sha ? 2 : 0) + (L.prepAvant.cons ? 2 : 0); relMax += 4; }
   rel += L.inqFound ? 3 : 0; relMax += 3;
   rel += L.tutoieInterro ? 0 : 2; relMax += 2;
+  if (L.hostileInit) { relMax += 2; if (!L.hostile) rel += 2; }
   const relS = (15 * rel) / relMax;
   const missK = P.K.filter((k) => !k.split('|').some((id) => L.asked[id]));
   const intS = (35 * (P.K.length - missK.length)) / Math.max(1, P.K.length);
@@ -758,6 +784,7 @@ function libScore() {
   const oriS = 10 * (P.o[L.orient] || 0);
   let pct = relS + intS + exaS + dxv.pts + oriS;
   const notes = [];
+  if (L.hostileInit) notes.push(L.hostile ? 'Patient désagréable resté hostile : une phrase d\'empathie (« je comprends que l\'attente ait été longue ») l\'aurait apaisé.' : 'Patient désagréable apaisé par ton empathie.');
   if (L.recours) { pct -= 5; notes.push('Tu as appelé le Patron (−5).'); }
   let faute = null;
   const at = L.urgPress != null ? L.urgPress : L.urgAt;
@@ -864,7 +891,7 @@ function libDebrief(R) {
 function libAnswerFor(P, id) { const keep = L; L = { P }; const a = libAnswer(id); L = keep; return a; }
 function examTxtFor(P, id) {
   if (id === 'constantes') return P.constantes;
-  if (bioNA(P, id)) return BIO_NA;
+  const na = naTxt(P, id); if (na) return na;
   const v = P.E[id];
   return fillP(v && typeof v === 'object' ? v.r : v != null ? v : NORMAL[id], P);
 }

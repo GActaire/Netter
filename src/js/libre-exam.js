@@ -97,6 +97,9 @@ const TROUSSE = [
     ['groupage', 'Groupage ABO-RH-K et RAI'],
     ['hemocultures', 'Hémocultures'],
   ] },
+  { g: 'Imagerie', i: 'radio', items: [
+    ['radio_os', 'Radiographie de l\'os ou de l\'articulation douloureuse'],
+  ] },
   { g: 'Transfusion', i: 'poche', items: [
     ['tr_stop', 'Arrêter la transfusion (garder la voie veineuse)'],
     ['tr_verif', 'Vérifier identité, poche et fiche de délivrance'],
@@ -108,6 +111,7 @@ const GESTE = {};
 TROUSSE.forEach((g) => g.items.forEach(([id, t]) => { GESTE[id] = { t, g: g.g }; }));
 
 const NORMAL = {
+  radio_os: 'Pas d\'anomalie osseuse ni articulaire visible.',
   aspect: 'Bon état général. Conscient{e}, coloration normale, pas de sueurs.',
   glasgow: 'Glasgow 15 (Y4 V5 M6).',
   ganglions: 'Pas d\'adénopathie palpable.',
@@ -195,6 +199,10 @@ const NORMAL = {
 const BIO_SERV = new Set(['hemato', 'ih', 'hemostase']);
 const BIO_NA = 'Prélèvement parti au labo : le résultat n\'arrivera pas avant la fin de la consultation. Ici, ton examen clinique doit suffire.';
 const bioNA = (P, id) => GESTE[id] && GESTE[id].g === 'Biologie' && id !== 'hemocultures' && P.E[id] == null && !BIO_SERV.has(P.s);
+/* La radio : au programme en rhumatologie (arthrose, arthrite, tassement) et dans le myélome */
+const RADIO_NA = 'Pas d\'indication : rien dans ce tableau ne justifie une radio des os.';
+const radioNA = (P, id) => id === 'radio_os' && P.E[id] == null && P.s !== 'rhumato';
+const naTxt = (P, id) => (bioNA(P, id) ? BIO_NA : radioNA(P, id) ? RADIO_NA : null);
 
 /* Constantes normales tirées au sort, le modèle peut en remplacer certaines */
 function constantesTxt(over, rnd) {

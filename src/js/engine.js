@@ -68,6 +68,7 @@ function boot() {
   Save.load();
   App.el = $('#app');
   document.addEventListener('pointerdown', () => Sfx.init(), { once: true });
+  Pwa.init();
   if (!S().nom) screenBadge(true); else screenTitle();
 }
 
@@ -117,11 +118,13 @@ function screenTitle() {
         <button class="tagbtn" data-go="carnet">${ico('livre')}<span>Carnet de l'externe</span></button>
         <button class="tagbtn" data-go="quiz">${ico('eclair')}<span>Le Flash du Patron</span></button>
         <button class="tagbtn" data-go="reglages">${ico('roue')}<span>Réglages</span></button>
+        ${BUILD === 'public' && !Pwa.enCours() ? `<button class="tagbtn instbtn" id="inst">${ico('check')}<span>Installer l'appli<small>sur ton écran d'accueil, marche hors ligne</small></span></button>` : ''}
       </nav>
       <p class="foot">${MODELES.length} maladies en garde sans fin · ${CASES.length} patients guidés · ${QUIZ.length} questions flash · contenu tiré de tes ronéos UE5 et UE23</p>
     </div></div>`, 'scr-title');
   bind('[data-go]', (b) => { Sfx.play('paper'); ({ libre: screenLibre, gardes: screenGardes, carnet: screenCarnet, quiz: screenQuiz, reglages: screenReglages })[b.dataset.go](); });
   $('#badge').onclick = () => screenBadge(false);
+  if ($('#inst')) $('#inst').onclick = () => { if (Pwa.prompt) Pwa.installer().then(screenTitle); else screenReglages(); };
   tickClock();
 }
 function tickClock() {
@@ -457,11 +460,20 @@ function doExam(i) {
       } else done(1);
   }
 }
-function imgFor(k) {
-  if (/^frottis-/.test(k)) return frottisSVG(k.slice(8));
-  if (k === 'petechies') return petechiesSVG();
-  return { purpura: purpuraSVG(false), zona: zonaSVG(), lyell: lyellSVG(), 'tympan-chol': tympanSVG('chol'), 'tympan-norm': tympanSVG('normal') }[k] || '';
+function dessinFor(k, side) {
+  if (/^frottis-/.test(k)) return FROTTIS.includes(k.slice(8)) ? frottisSVG(k.slice(8)) : '';
+  switch (k) {
+    case 'petechies': return petechiesSVG();
+    case 'purpura': return purpuraSVG(false);
+    case 'zona': return zonaSVG(side || 'D');
+    case 'lyell': return lyellSVG();
+    case 'tympan-chol': return tympanSVG('chol');
+    case 'tympan-norm': return tympanSVG('normal');
+    default: return '';
+  }
 }
+/* La vraie image si on l'a (photos.js), sinon le dessin à l'encre */
+function imgFor(k, side) { return figureHTML(k, dessinFor(k, side)); }
 
 /* ---------- La note sémiologique (« comment tu l'écris ? ») ---------- */
 function openNote(key, note, sec, context, examLine, after) {
@@ -1059,11 +1071,13 @@ function screenReglages() {
       <div class="setrow col"><span>Sauvegarde</span><p class="fine">Ta progression reste dans ce navigateur. Pour la transférer (par exemple vers la version GitHub), copie ce code puis colle-le de l'autre côté.</p>
         <textarea id="code" rows="3" readonly></textarea><div class="mrow"><button class="btn ghost" id="copy">Copier le code</button></div>
         <textarea id="imp" rows="2" placeholder="Colle ici un code de sauvegarde"></textarea><div class="mrow"><button class="btn ghost" id="doimp">Importer</button></div></div>
+      ${Pwa.ligne()}
       <div class="setrow"><span>Tout effacer</span><button class="btn ghost danger" id="reset">Réinitialiser</button></div>
-      <p class="fine">Netter · bêta · contenu tiré des ronéos UE5 Sémiologie et UE23 Tissu sanguin (Tutorat des Étudiants Carabins Sudistes, Lyon Sud, 2026-27). Les « Rang A » et « Rang B » sont ceux écrits dans les ronéos ; « +++ » = le prof a insisté.</p>
+      <p class="fine">Netter · bêta · contenu tiré des ronéos UE5 Sémiologie et UE23 Tissu sanguin (Tutorat des Étudiants Carabins Sudistes, Lyon Sud, 2026-27). Les « Rang A » et « Rang B » sont ceux écrits dans les ronéos ; « +++ » = le prof a insisté.${BUILD === 'public' ? ' Photos : Wikimedia Commons, sous licences libres (auteur et lien sous chaque image).' : ' Photos : images des ronéos du Tutorat (© TUTECS), pour ton usage perso.'}</p>
     </div>`, 'scr-settings');
   $('#back').onclick = screenTitle;
   $('#badge').onclick = () => screenBadge(false);
+  Pwa.lier(screenReglages);
   $('#son').onclick = () => { r.son = !r.son; Save.write(); screenReglages(); };
   bind('[data-v]', (b) => { r.vitesse = +b.dataset.v; Save.write(); screenReglages(); });
   try { $('#code').value = btoa(unescape(encodeURIComponent(JSON.stringify(S())))); } catch (e) { $('#code').value = ''; }

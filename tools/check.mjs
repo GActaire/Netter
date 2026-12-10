@@ -13,7 +13,7 @@ export function checkData(code) {
   vm.runInContext(`${code}\n;globalThis.__out = { CASES, QUIZ, SERV, SECTIONS, EXAM_CATS, TAGS, THORAX_ZONES, ABDO_ZONES,
     MODELES: typeof MODELES !== 'undefined' ? MODELES : null, INTENTS: typeof INTENTS !== 'undefined' ? INTENTS : null, NEG: typeof NEG !== 'undefined' ? NEG : null,
     GESTE: typeof GESTE !== 'undefined' ? GESTE : null, NORMAL: typeof NORMAL !== 'undefined' ? NORMAL : null, FICHES_L: typeof FICHES_L !== 'undefined' ? FICHES_L : null,
-    ORIENT: typeof ORIENT !== 'undefined' ? ORIENT : null, FROTTIS: typeof FROTTIS !== 'undefined' ? FROTTIS : [], REGLES };`, ctx);
+    ORIENT: typeof ORIENT !== 'undefined' ? ORIENT : null, FROTTIS: typeof FROTTIS !== 'undefined' ? FROTTIS : [], PHOTOS: typeof PHOTOS !== 'undefined' ? PHOTOS : {}, REGLES };`, ctx);
   const { CASES, QUIZ, SERV, SECTIONS, EXAM_CATS, TAGS, THORAX_ZONES, ABDO_ZONES } = ctx.__out;
   const errors = [], warnings = [];
   const err = (id, m) => errors.push(`[${id}] ${m}`);
@@ -104,8 +104,8 @@ export function checkData(code) {
 
 /* Garde sans fin : modèles de patients, fiches, intentions et gestes */
 function checkLibre(o, err, warn) {
-  const { MODELES, INTENTS, NEG, GESTE, NORMAL, FICHES_L, ORIENT, CASES, SERV, TAGS, THORAX_ZONES, ABDO_ZONES, FROTTIS, REGLES } = o;
-  const imgOk = (k) => ['purpura', 'zona', 'lyell', 'tympan-chol', 'tympan-norm', 'petechies'].includes(k) || (/^frottis-/.test(k) && FROTTIS.includes(k.slice(8)));
+  const { MODELES, INTENTS, NEG, GESTE, NORMAL, FICHES_L, ORIENT, CASES, SERV, TAGS, THORAX_ZONES, ABDO_ZONES, FROTTIS, PHOTOS, REGLES } = o;
+  const imgOk = (k) => ['purpura', 'zona', 'lyell', 'tympan-chol', 'tympan-norm', 'petechies'].includes(k) || (/^frottis-/.test(k) && FROTTIS.includes(k.slice(8))) || !!PHOTOS[k];
   if (!MODELES) return '';
   const INT = Object.fromEntries(INTENTS.map((i) => [i.id, i]));
   INTENTS.forEach((i) => { if (!NEG[i.id]) err('NLP', `pas de réponse par défaut (NEG) pour « ${i.id} »`); });
@@ -169,7 +169,7 @@ function checkLibre(o, err, warn) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const ORDER = ['util', 'art', 'data-base', 'data-cas-1', 'data-cas-2', 'data-cas-3', 'data-quiz', 'data-quiz-2', 'libre-nlp', 'libre-exam', 'libre-modeles-1', 'libre-modeles-2', 'libre-modeles-3', 'libre-modeles-4', 'libre-modeles-5'];
+  const ORDER = ['util', 'art', 'photos', 'data-base', 'data-cas-1', 'data-cas-2', 'data-cas-3', 'data-quiz', 'data-quiz-2', 'libre-nlp', 'libre-exam', 'libre-modeles-1', 'libre-modeles-2', 'libre-modeles-3', 'libre-modeles-4', 'libre-modeles-5'];
   const r = checkData(ORDER.map((n) => readFileSync(new URL(`../src/js/${n}.js`, import.meta.url), 'utf8')).join('\n'));
   console.log(r.summary);
   if (r.warnings.length) console.log('Avertissements :\n- ' + r.warnings.join('\n- '));

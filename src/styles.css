@@ -549,3 +549,30 @@ button:disabled { cursor: default; }
 .uepick { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin: 14px auto 0; max-width: 470px; }
 .uepick > span { font: 15px var(--ft); color: var(--paper2); }
 .uepick .chips { justify-content: center; }
+
+/* ---------- Vraies images (photos.js) ---------- */
+.figbox:has(.photo) { max-width: 480px; background: #0d0b0a; }
+.figbox .photo { margin: 0; width: 100%; }
+.figbox .photo img { display: block; width: 100%; height: auto; max-height: 54vh; object-fit: contain; background: #0d0b0a; }
+.figbox .photo figcaption { padding: 6px 10px 7px; background: var(--paper3); color: var(--ink); font: 14px/1.35 var(--fb); border-top: 2px solid #000; text-align: left; }
+.figbox .photo figcaption small { display: block; margin-top: 2px; font-size: 12px; color: var(--mute); }
+.figbox .photo figcaption a { color: inherit; text-decoration: underline dotted; }
+.figbox .photo.ko figcaption { display: none; }
+.figbox .photo .dessin svg { display: block; width: 100%; height: auto; }
+.phko { margin: 0; padding: 22px 12px; color: #c9bfae; text-align: center; font: 14px var(--fb); }
+.instbtn { border-style: dashed; }
+
+/* ---------- Portraits vivants : clignements, regard, souffle (image par image, comme un vieux film) ---------- */
+.portrait .lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(.001); animation: blink var(--bk, 5s) var(--bd, 0s) infinite steps(1, end); }
+.portrait .lid.half { animation-name: blinkHalf; }
+.portrait .iris { animation: gaze var(--gz, 9s) var(--gd, 0s) infinite steps(1, end); }
+.portrait.conf .iris { animation-name: gazeConf; }
+.portrait.fige .iris, .portrait.mini .iris, .portrait.mini .lid { animation: none; }
+@keyframes blink { 0%, 90% { transform: scaleY(.001); } 91.2% { transform: scaleY(.6); } 92.4% { transform: scaleY(1); } 94% { transform: scaleY(.45); } 95.2%, 100% { transform: scaleY(.001); } }
+@keyframes blinkHalf { 0%, 90% { transform: scaleY(.001); } 91.2% { transform: scaleY(.3); } 92.4% { transform: scaleY(.45); } 94% { transform: scaleY(.2); } 95.2%, 100% { transform: scaleY(.001); } }
+@keyframes gaze { 0%, 34% { transform: none; } 35%, 52% { transform: translateX(1.4px); } 53%, 70% { transform: translate(-1.2px, .3px); } 71%, 100% { transform: none; } }
+@keyframes gazeConf { 0%, 20% { transform: translate(1.6px, .4px); } 21%, 45% { transform: translate(-1.8px, -.3px); } 46%, 70% { transform: translate(.6px, 1px); } 71%, 100% { transform: translate(-1px, 0); } }
+.pwrap.in .portrait.dysp { animation: enter .55s cubic-bezier(.2, .9, .3, 1.1) both, breathe 1.4s .6s ease-in-out infinite; }
+.pwrap.in.talk .portrait.dysp { animation: enter .55s cubic-bezier(.2, .9, .3, 1.1) both, talkbob .32s ease-in-out infinite; }
+/* Lumière de lampe : les bords de la pièce s'enfoncent dans l'ombre */
+.scene::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(115% 92% at 30% 40%, rgba(0, 0, 0, 0) 48%, rgba(9, 7, 5, .55) 100%); }

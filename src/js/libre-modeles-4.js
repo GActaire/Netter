@@ -180,7 +180,7 @@ MOD('biermer', {
       dx: ['Carence en vitamine B12', 'Carence en B12', 'Carence d\'apport en vitamine B12', 'Carence en vitamine B12 par végétalisme', 'Anémie macrocytaire par carence en vitamine B12'] },
   ],
   K: ['debut|evol', 'aeg|dyspnee', 'sensib|marche', 'muqueuses', 'atcd', 'alimentation', 'ttt|alcool'],
-  E: { constantes: { FC: 94 }, aspect: 'Pâleur cutanéo-muqueuse.', peau: 'Pâleur, peau sèche.', bouche: 'Langue lisse, rouge, dépapillée (glossite de Hunter).', romberg: 'Romberg positif : elle oscille et chute dès qu\'elle ferme les yeux.', sensibilite: 'Vibrations mal perçues aux deux pieds ; sens de position des orteils perturbé.', babinski: 'Extension du gros orteil des deux côtés.', marche: 'Marche prudente, élargie ; elle regarde ses pieds.',
+  E: { constantes: { FC: 94 }, aspect: 'Pâleur cutanéo-muqueuse.', peau: 'Pâleur, peau sèche.', bouche: { img: 'glossite', r: 'Langue lisse, rouge, dépapillée (glossite de Hunter).' }, romberg: 'Romberg positif : elle oscille et chute dès qu\'elle ferme les yeux.', sensibilite: 'Vibrations mal perçues aux deux pieds ; sens de position des orteils perturbé.', babinski: 'Extension du gros orteil des deux côtés.', marche: 'Marche prudente, élargie ; elle regarde ses pieds.',
     nfs: 'Hb 71 g/L ↓ · VGM 121 fL ↑ (macrocytose) · leucocytes 3,1 G/L ↓ (PNN 1,4 ↓) · plaquettes 98 G/L ↓ : pancytopénie.', retic: 'Réticulocytes 22 G/L (bas : arégénérative).',
     frottis: { img: 'frottis-macro', r: 'Gros globules rouges (macrocytes) ; polynucléaires hypersegmentés (5-6 lobes), très évocateurs.' }, b12: 'Vitamine B12 effondrée · folates normaux.', hemolyse: 'Bilirubine libre augmentée, LDH très augmentées (hémolyse intramédullaire).' },
   KE: ['peau|aspect', 'bouche', 'romberg|sensibilite', 'nfs', 'b12'],
@@ -539,7 +539,7 @@ MOD('thrombocytemie', {
 });
 
 MOD('dress', {
-  s: 'hemato', age: [45, 78], diff: 3, u: 14, look: { ex: 'fatigue', sg: ['fievre', 'eruption'] }, main: ['lesion', 'fievre'],
+  s: 'hemato', age: [45, 78], diff: 3, u: 14, look: { ex: 'fatigue', sg: ['fievre', 'eruption', 'bouffi'] }, main: ['lesion', 'fievre'],
   motif: 'Fièvre et éruption étendue',
   ouv: 'Depuis trois jours j\'ai de la fièvre et des plaques rouges qui s\'étendent partout sur le corps. Mon visage est tout gonflé.',
   A: {
@@ -551,7 +551,7 @@ MOD('dress', {
     voyage: 'Non, pas de voyage.', contage: 'Personne de malade.', inquiet: 'C\'est une allergie ? Je dois arrêter quelque chose ?',
   },
   K: ['debut|evol', 'lesion', 'fievre', 'ttt', 'masse', 'muqueuses', 'voyage'],
-  E: { constantes: { FC: 108, T: 39.1 }, peau: 'Éruption rouge étendue à presque tout le corps, visage gonflé. Pas de bulle ni de décollement.', nikolsky: 'Pas de décollement en frottant une peau saine.',
+  E: { constantes: { FC: 108, T: 39.1 }, peau: { img: 'dress', r: 'Éruption rouge étendue à presque tout le corps, visage gonflé. Pas de bulle ni de décollement.' }, nikolsky: 'Pas de décollement en frottant une peau saine.',
     ganglions: 'Adénopathies cervicales, axillaires et inguinales, multiples.', bouche: 'Muqueuse buccale normale.', foie: 'Foie un peu augmenté de volume, sensible.',
     nfs: 'Leucocytes 14,2 G/L · éosinophiles 2,4 G/L ↑↑ (> 1,5) · quelques lymphocytes hyperbasophiles · Hb {139|126} g/L · plaquettes 220 G/L.',
     frottis: { img: 'frottis-hypereo', r: 'Éosinophiles nombreux, quelques lymphocytes hyperbasophiles.' }, iono: 'Créatinine augmentée : atteinte rénale.' },
@@ -600,8 +600,8 @@ MOD('mni', {
       E: { peau: 'Éruption rouge, maculeuse, diffuse sur le tronc et les membres.' } },
   ],
   K: ['debut', 'gorge|degluti', 'fievre', 'masse', 'contage', 'ttt', 'sport'],
-  E: { constantes: { T: 38.4, FC: 96 }, bouche: 'Amygdales augmentées de volume, rouges, avec un enduit blanchâtre (angine érythémato-pultacée).',
-    ganglions: 'Adénopathies cervicales bilatérales, quelques axillaires, un peu sensibles, mobiles.', foie: 'Rate palpable, débordant d\'un travers de doigt sous le rebord costal gauche.',
+  E: { constantes: { T: 38.4, FC: 96 }, bouche: { img: 'angine-mni', r: 'Amygdales augmentées de volume, rouges, avec un enduit blanchâtre (angine érythémato-pultacée).' },
+    ganglions: { img: 'adenopathie', r: 'Adénopathies cervicales bilatérales, quelques axillaires, un peu sensibles, mobiles.' }, foie: 'Rate palpable, débordant d\'un travers de doigt sous le rebord costal gauche.',
     nfs: 'Leucocytes 13,8 G/L · lymphocytes 8,9 G/L ↑ · Hb {148|132} g/L · plaquettes 168 G/L.',
     frottis: { img: 'frottis-mni', r: 'Plus de 50 % de cellules mononucléées, dont plus de 10 % de grands lymphocytes hyperbasophiles polymorphes : syndrome mononucléosique.' },
     serologies: 'EBV : IgM anti-VCA positives, anti-EBNA négatives : primo-infection. CMV : négatif. VIH : négatif.' },
@@ -653,7 +653,7 @@ MOD('hodgkin', {
 });
 
 MOD('lymphome', {
-  s: 'hemato', age: [55, 80], diff: 3, titre: 'Lymphome agressif', look: { ex: 'fatigue' }, main: ['masse'],
+  s: 'hemato', age: [55, 80], diff: 3, titre: 'Lymphome agressif', look: { ex: 'fatigue', sg: ['adenopathie'] }, main: ['masse'],
   motif: 'Ganglions qui grossissent vite',
   A: {
     aeg: 'J\'ai perdu huit kilos en deux mois.', sueurs: 'Je trempe mes draps la nuit.', fievre: 'Des fièvres le soir, 38,5, depuis un mois.', prurit: 'Non.',
@@ -664,7 +664,7 @@ MOD('lymphome', {
     { ouv: 'J\'ai des boules dans le cou et sous le bras qui grossissent à vue d\'œil depuis un mois. Je maigris et je transpire la nuit.',
       A: { masse: 'Dans le cou à {cdf}, et sous le bras. Elles grossissent chaque semaine. Elles ne font pas mal.', dyspnee: 'Non.', dl_thorax: 'Non.' },
       K: ['masse', 'debut|evol', 'aeg', 'sueurs', 'fievre'],
-      E: { constantes: { T: 38.2 }, ganglions: 'Adénopathies cervicales {cdf} et axillaires de 3 à 5 cm, fermes, indolores, asymétriques.', foie: 'Rate palpable, débordant de 2 cm.' },
+      E: { constantes: { T: 38.2 }, ganglions: { img: 'adenopathie', r: 'Adénopathies cervicales {cdf} et axillaires de 3 à 5 cm, fermes, indolores, asymétriques.' }, foie: 'Rate palpable, débordant de 2 cm.' },
       KE: ['ganglions', 'foie|palp_abdo', 'constantes'],
       dx: ['Lymphome', 'Lymphome non hodgkinien', 'Lymphome agressif', 'Lymphome B diffus à grandes cellules', 'Lymphome B'],
       part: ['Adénopathies', 'Leucémie lymphoïde chronique', 'Métastases ganglionnaires', 'Lymphome de Hodgkin'],
@@ -700,7 +700,7 @@ MOD('myelome', {
       E: { rachis: 'Douleur à la percussion des épineuses dorsales ; raideur.', aspect: 'Pâleur.', peau: 'Pâleur cutanéo-muqueuse.',
         nfs: 'Hb 92 g/L ↓ · VGM 92 fL (normocytaire) · leucocytes 5,1 G/L · plaquettes 168 G/L.', retic: 'Réticulocytes 28 G/L (arégénérative).',
         frottis: { img: 'frottis-rouleaux', r: 'Globules rouges empilés en rouleaux : très évocateur d\'une immunoglobuline monoclonale.' },
-        epp: 'Pic monoclonal de 42 g/L dans les gammaglobulines.', iono: 'Calcémie 2,5 mmol/L (normale) · créatinine normale.', myelogramme: 'Plasmocytes 28 % (> 10 %), dystrophiques.' },
+        epp: { img: 'epp-pic', r: 'Pic monoclonal de 42 g/L dans les gammaglobulines.' }, radio_os: { img: 'radio-myelome', r: 'Radios du crâne et des os longs : ostéolyses « à l\'emporte-pièce », bien délimitées. Rachis d\'aspect ostéoporotique.' }, iono: 'Calcémie 2,5 mmol/L (normale) · créatinine normale.', myelogramme: { img: 'myelo-plasmo', r: 'Plasmocytes 28 % (> 10 %), dystrophiques.' } },
       KE: ['rachis', 'nfs', 'epp', 'iono'],
       dx: ['Myélome multiple', 'Myélome', 'Myélome multiple symptomatique'], part: ['Gammapathie monoclonale', 'Métastases osseuses', 'Plasmocytome', 'Tassement vertébral'],
       o: { avis: 1, urgence: 0.4, domicile: 0 } },

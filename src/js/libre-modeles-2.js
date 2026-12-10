@@ -300,7 +300,7 @@ MOD('cordonal', {
 });
 
 MOD('myasthenie', {
-  s: 'neuro', age: [22, 72], diff: 2, look: { ex: 'fatigue' }, main: ['vision', 'deficit'],
+  s: 'neuro', age: [22, 72], diff: 2, look: { ex: 'fatigue', sg: ['ptosis'] }, main: ['vision', 'deficit'],
   motif: 'Paupières qui tombent et vision double',
   ouv: 'Le soir, mes paupières tombent et je vois double. Le matin, tout va bien. Et je fatigue vite quand je fais un effort.',
   A: {
@@ -354,7 +354,7 @@ MOD('neurogene', {
 });
 
 MOD('goutte', {
-  s: 'rhumato', sexe: 'M', age: [40, 72], look: { ex: 'douleur', w: 4 }, main: ['articul', 'douleur'],
+  s: 'rhumato', sexe: 'M', age: [40, 72], look: { ex: 'douleur', w: 4, sg: ['tophus'] }, main: ['articul', 'douleur'],
   motif: 'Gros orteil rouge et très douloureux',
   ouv: 'Mon gros orteil {cd} me fait un mal de chien depuis cette nuit. Même le drap, je ne le supportais pas !',
   A: {
@@ -365,7 +365,7 @@ MOD('goutte', {
     trauma: 'Non, je ne me suis pas cogné.', ttt: 'Un cachet pour la tension.', lesion: 'Non, pas de plaie au pied.',
   },
   K: ['debut', 'articul|dl_siege', 'episodes', 'atcd|atcd_fam', 'alimentation|alcool', 'trauma|lesion'],
-  E: { articulations: 'Base du gros orteil {cd} (MTP1) rouge, gonflée, chaude, extrêmement douloureuse au moindre contact.', pieds: 'Pas de plaie, pas de porte d\'entrée.', peau: 'Petits nodules blanchâtres sur l\'hélix des oreilles (tophus).', constantes: { T: 37.6, PA: '148/88' } },
+  E: { articulations: 'Base du gros orteil {cd} (MTP1) rouge, gonflée, chaude, extrêmement douloureuse au moindre contact.', pieds: 'Pas de plaie, pas de porte d\'entrée.', peau: { img: 'tophus', r: 'Petits nodules blanchâtres sur l\'hélix des oreilles (tophus).' }, constantes: { T: 37.6, PA: '148/88' } },
   KE: ['articulations', 'pieds|peau', 'constantes'],
   dx: ['Crise de goutte', 'Goutte', 'Accès goutteux', 'Arthrite goutteuse', 'Accès aigu de goutte'], part: ['Arthrite septique', 'Arthrose', 'Chondrocalcinose', 'Monoarthrite'],
   o: { avis: 1, domicile: 0.5, urgence: 0.25 }, fiche: 'goutte',
@@ -383,7 +383,7 @@ MOD('arthrose', {
     masse: 'Des petites bosses dures sur les articulations des doigts.', fievre: 'Non.', aeg: 'Non.', lesion: 'Non.', atcd_fam: 'Ma mère avait les mêmes mains.',
   },
   K: ['articul|dl_siege', 'horaire', 'raideur', 'dl_fact', 'debut|evol'],
-  E: { mains: 'Nodosités dures des articulations du bout des doigts (Heberden) et du milieu des doigts (Bouchard). Les articulations à la base des doigts (MCP) sont épargnées.', articulations: 'Pas de synovite franche, pas de gonflement des MCP ni des poignets.', peau: 'Pas de psoriasis.' },
+  E: { radio_os: 'Pincement localisé de l\'interligne, ostéophytes (« becs de perroquet »), ostéocondensation sous-chondrale.', mains: 'Nodosités dures des articulations du bout des doigts (Heberden) et du milieu des doigts (Bouchard). Les articulations à la base des doigts (MCP) sont épargnées.', articulations: 'Pas de synovite franche, pas de gonflement des MCP ni des poignets.', peau: 'Pas de psoriasis.' },
   KE: ['mains', 'articulations'],
   dx: ['Arthrose digitale', 'Arthrose des mains', 'Arthrose'], part: ['Polyarthrite rhumatoïde', 'Goutte'],
   o: { domicile: 1, avis: 0.75, urgence: 0 }, fiche: 'meca',
@@ -402,7 +402,7 @@ MOD('spa', {
     transit: 'Normal.', atcd_fam: 'Mon père a eu des problèmes de dos toute sa vie.', fievre: 'Non.', aeg: 'Je suis fatigué{e}, mais je n\'ai pas maigri.',
   },
   K: ['horaire', 'raideur', 'dl_fact', 'debut|episodes', 'muqueuses|lesion|transit', 'atcd_fam'],
-  E: { rachis: 'Raideur lombaire, Schober diminué (10 → 12 cm), sans point douloureux radiculaire.', lasegue: 'Négatif.', ongles: 'Ponctuations en dé à coudre sur quelques ongles.', peau: 'Pas de plaque de psoriasis.', articulations: 'Pas d\'arthrite périphérique.' },
+  E: { radio_os: 'Bassin : sacro-iliite radiographique. (Au tout début, la radio peut encore être normale : c\'est l\'IRM qui montre la sacro-iliite.)', rachis: 'Raideur lombaire, Schober diminué (10 → 12 cm), sans point douloureux radiculaire.', lasegue: 'Négatif.', ongles: 'Ponctuations en dé à coudre sur quelques ongles.', peau: 'Pas de plaque de psoriasis.', articulations: 'Pas d\'arthrite périphérique.' },
   KE: ['rachis', 'ongles|peau', 'lasegue|articulations'],
   dx: ['Spondyloarthrite', 'Spondyloarthrite axiale', 'Spondylarthrite ankylosante', 'Rhumatisme inflammatoire axial'], part: ['Lombalgie commune', 'Sciatique', 'Polyarthrite rhumatoïde'],
   o: { avis: 1, urgence: 0, domicile: 0 }, fiche: 'spa',
@@ -443,7 +443,7 @@ MOD('tassement', {
     episodes: 'Jamais eu mal au dos comme ça.',
   },
   K: ['trauma|debut', 'atcd|contracept', 'tabac', 'aeg', 'fievre', 'sphincter'],
-  E: { taille: 'Elle mesure 6 cm de moins qu\'à 20 ans.', rachis: 'Douleur à la palpation d\'une épineuse à la jonction dorso-lombaire, cyphose discrète.', sensibilite: 'Normale.', rot: 'Normaux.' },
+  E: { taille: 'Elle mesure 6 cm de moins qu\'à 20 ans.', rachis: 'Douleur à la palpation d\'une épineuse à la jonction dorso-lombaire, cyphose discrète.', radio_os: { img: 'radio-tassement', r: 'Rachis de profil : tassement d\'une vertèbre de la jonction dorso-lombaire.' }, sensibilite: 'Normale.', rot: 'Normaux.' },
   KE: ['taille', 'rachis', 'rot|sensibilite'],
   dx: ['Tassement vertébral ostéoporotique', 'Fracture vertébrale ostéoporotique', 'Tassement vertébral', 'Fracture vertébrale', 'Ostéoporose'], part: ['Métastase vertébrale', 'Lumbago'],
   o: { avis: 1, domicile: 0.5, urgence: 0 }, fiche: 'osteo',

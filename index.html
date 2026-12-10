@@ -6,6 +6,15 @@
 <meta name="claude:search" content="Netter est un jeu de révision de sémiologie et d'hématologie où l'on incarne un médecin de garde. En garde sans fin, des patients dessinés à l'encre et générés au hasard entrent dans le bureau : on tape ses propres questions, on choisit ses gestes dans une trousse d'examen et de biologie (frottis au microscope, hémogramme, bilan de coagulation, incidents transfusionnels), on écrit son diagnostic et on tamponne l'orientation, nuit après nuit, jusqu'à trois fautes graves. Des gardes guidées, un carnet de fiches et un quiz éclair complètent le jeu. Ambiance bureau rétro, papier et tampons, dans l'esprit des jeux de paperasse.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#120f0d">
+<!--PWA-->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="app/favicon-64.png">
+<link rel="apple-touch-icon" href="app/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Netter">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!--/PWA-->
 <meta name="description" content="Jeu de révision de sémiologie et d’hématologie : interroge tes patients en tapant tes questions, examine-les, demande la bonne biologie et oriente-les. Démo bêta.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -563,6 +572,33 @@ button:disabled { cursor: default; }
 .uepick > span { font: 15px var(--ft); color: var(--paper2); }
 .uepick .chips { justify-content: center; }
 
+/* ---------- Vraies images (photos.js) ---------- */
+.figbox:has(.photo) { max-width: 480px; background: #0d0b0a; }
+.figbox .photo { margin: 0; width: 100%; }
+.figbox .photo img { display: block; width: 100%; height: auto; max-height: 54vh; object-fit: contain; background: #0d0b0a; }
+.figbox .photo figcaption { padding: 6px 10px 7px; background: var(--paper3); color: var(--ink); font: 14px/1.35 var(--fb); border-top: 2px solid #000; text-align: left; }
+.figbox .photo figcaption small { display: block; margin-top: 2px; font-size: 12px; color: var(--mute); }
+.figbox .photo figcaption a { color: inherit; text-decoration: underline dotted; }
+.figbox .photo.ko figcaption { display: none; }
+.figbox .photo .dessin svg { display: block; width: 100%; height: auto; }
+.phko { margin: 0; padding: 22px 12px; color: #c9bfae; text-align: center; font: 14px var(--fb); }
+.instbtn { border-style: dashed; }
+
+/* ---------- Portraits vivants : clignements, regard, souffle (image par image, comme un vieux film) ---------- */
+.portrait .lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(.001); animation: blink var(--bk, 5s) var(--bd, 0s) infinite steps(1, end); }
+.portrait .lid.half { animation-name: blinkHalf; }
+.portrait .iris { animation: gaze var(--gz, 9s) var(--gd, 0s) infinite steps(1, end); }
+.portrait.conf .iris { animation-name: gazeConf; }
+.portrait.fige .iris, .portrait.mini .iris, .portrait.mini .lid { animation: none; }
+@keyframes blink { 0%, 90% { transform: scaleY(.001); } 91.2% { transform: scaleY(.6); } 92.4% { transform: scaleY(1); } 94% { transform: scaleY(.45); } 95.2%, 100% { transform: scaleY(.001); } }
+@keyframes blinkHalf { 0%, 90% { transform: scaleY(.001); } 91.2% { transform: scaleY(.3); } 92.4% { transform: scaleY(.45); } 94% { transform: scaleY(.2); } 95.2%, 100% { transform: scaleY(.001); } }
+@keyframes gaze { 0%, 34% { transform: none; } 35%, 52% { transform: translateX(1.4px); } 53%, 70% { transform: translate(-1.2px, .3px); } 71%, 100% { transform: none; } }
+@keyframes gazeConf { 0%, 20% { transform: translate(1.6px, .4px); } 21%, 45% { transform: translate(-1.8px, -.3px); } 46%, 70% { transform: translate(.6px, 1px); } 71%, 100% { transform: translate(-1px, 0); } }
+.pwrap.in .portrait.dysp { animation: enter .55s cubic-bezier(.2, .9, .3, 1.1) both, breathe 1.4s .6s ease-in-out infinite; }
+.pwrap.in.talk .portrait.dysp { animation: enter .55s cubic-bezier(.2, .9, .3, 1.1) both, talkbob .32s ease-in-out infinite; }
+/* Lumière de lampe : les bords de la pièce s'enfoncent dans l'ombre */
+.scene::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(115% 92% at 30% 40%, rgba(0, 0, 0, 0) 48%, rgba(9, 7, 5, .55) 100%); }
+
 .boot { min-height: 100vh; display: grid; place-items: center; font: 64px var(--fd); color: #e8c766; }
 </style>
 </head>
@@ -709,29 +745,44 @@ function mixHex(a, b, t) {
 }
 
 /* ---------- Portrait procédural d'un patient ---------- */
+/* ---------- Portraits : encre, lumière de lampe, teintes éteintes ----------
+   Les signes cliniques se voient : ictère (peau et conjonctives jaunes), pâleur, cyanose, érythrose, ptosis,
+   myosis, paralysie faciale, visage bouffi ou émacié, sueurs, purpura… Les yeux clignent, le regard bouge,
+   la respiration s'accélère quand le patient tire. */
+const IRIS_CLAIR = ['#5f7f93', '#6f7c52', '#6b4a2f', '#8a6a3d', '#5d6670', '#6b4a2f'];
+const IRIS_FONCE = ['#4a2f1e', '#3a2617', '#5b3a22'];
+let PORTRAIT_N = 0;
 function portraitSVG(p, extraClass = '') {
   const L = p.look || {};
   const sg = new Set(L.sg || []);
   const age = p.age || 40;
   const r = seeded(hashStr((p.nom || 'x') + age));
+  const uid = 'pf' + (++PORTRAIT_N);
   const ski = L.sk ?? 1;
-  let skin = SKINS[ski], sh = SKINS_SH[ski];
-  if (sg.has('ictere')) { skin = mixHex(skin, '#d8c040', 0.42); sh = mixHex(sh, '#a48d20', 0.4); }
-  if (sg.has('paleur')) { skin = mixHex(skin, '#ece8df', 0.5); sh = mixHex(sh, '#c9c1b4', 0.45); }
-  if (sg.has('gris')) { skin = mixHex(skin, '#b2aca2', 0.32); sh = mixHex(sh, '#8d877d', 0.3); }
+  let skin = mixHex(SKINS[ski], '#a99f93', 0.15), sh = mixHex(mixHex(SKINS_SH[ski], '#594b47', 0.2), '#4e5a4f', 0.12);
+  if (sg.has('ictere')) { skin = mixHex(skin, '#d6bd3c', 0.45); sh = mixHex(sh, '#a08a22', 0.42); }
+  if (sg.has('paleur')) { skin = mixHex(skin, '#ebe6dc', 0.5); sh = mixHex(sh, '#c7beb2', 0.45); }
+  if (sg.has('gris')) { skin = mixHex(skin, '#b0aaa0', 0.34); sh = mixHex(sh, '#8a847a', 0.3); }
+  if (sg.has('erythrose')) { skin = mixHex(skin, '#c45246', 0.3); sh = mixHex(sh, '#8f352b', 0.26); }
+  if (sg.has('cyanose')) sh = mixHex(sh, '#56628c', 0.2);
+  const lite = mixHex(skin, '#fff3df', 0.3);
   const hcName = L.hc || (age >= 72 ? 'blanc' : age >= 58 ? 'gris' : 'brun');
   const hc = HAIR[hcName] || hcName;
   const hcD = mixHex(hc, INK, 0.5);
   const cx = 100, ey = 97;
-  const w = 40 + Math.floor(r() * 6) + (L.w || 0);
+  let w = 40 + Math.floor(r() * 6) + (L.w || 0);
+  if (sg.has('bouffi')) w += 4;
+  if (sg.has('cachexie')) w -= 5;
   const top = 38 + Math.floor(r() * 4);
-  const chin = 151 + Math.floor(r() * 4) + (L.h || 0);
-  const jaw = L.jaw === 'carre' ? 0.9 : L.jaw === 'fin' ? 0.56 : 0.72;
+  const chin = 151 + Math.floor(r() * 4) + (L.h || 0) + (sg.has('bouffi') ? 2 : 0);
+  const jaw = sg.has('bouffi') ? 0.86 : sg.has('cachexie') ? 0.52 : L.jaw === 'carre' ? 0.9 : L.jaw === 'fin' ? 0.56 : 0.72;
   const ex = L.ex || 'neutre';
   const my = chin - 21;
   const shirt = L.sh || '#5d6b78';
   const st = `stroke="${INK}" stroke-linejoin="round" stroke-linecap="round"`;
+  const iris = (ski >= 2 ? IRIS_FONCE : IRIS_CLAIR)[Math.floor(r() * (ski >= 2 ? 3 : 6))];
   let s = '';
+  const defs = `<defs><radialGradient id="${uid}" cx="43%" cy="40%" r="68%"><stop offset="0" stop-color="${lite}"/><stop offset=".58" stop-color="${skin}"/><stop offset="1" stop-color="${sh}"/></radialGradient></defs>`;
 
   /* cheveux arrière */
   const hs = L.h2 || L.hs || (age > 60 && p.sexe !== 'F' ? 'degarni' : 'court');
@@ -747,17 +798,18 @@ function portraitSVG(p, extraClass = '') {
     }
   }
 
-  /* épaules + vêtement */
+  /* épaules + vêtement, avec un peu d'ombre */
   const hab = L.hab || 'chemise';
   s += `<path d="M12,222 C16,190 38,178 ${cx - 24},171 L${cx + 24},171 C162,178 184,190 188,222Z" fill="${shirt}" ${st} stroke-width="2.8"/>`;
-  s += `<path d="M30,200 C40,190 52,184 64,181" fill="none" stroke="${mixHex(shirt, INK, 0.35)}" stroke-width="2" opacity=".6"/>`;
-  if (hab === 'blouse') {
-    for (let i = 0; i < 18; i++) s += `<circle cx="${(26 + r() * 148).toFixed(1)}" cy="${(184 + r() * 34).toFixed(1)}" r="1.6" fill="${mixHex(shirt, '#ffffff', 0.5)}"/>`;
-  }
+  s += `<path d="M150,186 C168,194 182,206 186,222 L140,222 C146,208 148,196 150,186Z" fill="${mixHex(shirt, INK, 0.3)}" opacity=".45"/>`;
+  s += `<path d="M30,200 C40,190 52,184 64,181 M44,214 C52,204 60,198 70,195" fill="none" stroke="${mixHex(shirt, INK, 0.35)}" stroke-width="1.8" opacity=".55"/>`;
+  if (hab === 'blouse') for (let i = 0; i < 18; i++) s += `<circle cx="${(26 + r() * 148).toFixed(1)}" cy="${(184 + r() * 34).toFixed(1)}" r="1.6" fill="${mixHex(shirt, '#ffffff', 0.5)}"/>`;
 
   /* cou */
   s += `<path d="M${cx - 17},${chin - 24} L${cx - 18},${174} Q${cx},${184} ${cx + 18},${174} L${cx + 17},${chin - 24}Z" fill="${skin}" ${st} stroke-width="2.6"/>`;
   s += `<path d="M${cx - 17},${chin - 6} Q${cx},${chin + 12} ${cx + 17},${chin - 6} L${cx + 17},${chin + 4} Q${cx},${chin + 16} ${cx - 17},${chin + 4}Z" fill="${sh}" opacity=".75"/>`;
+  if (sg.has('cachexie') || age >= 70) s += `<path d="M${cx - 9},${chin + 6} L${cx - 4},173 M${cx + 9},${chin + 6} L${cx + 4},173" fill="none" stroke="${sh}" stroke-width="1.8"/>`;
+  if (sg.has('adenopathie')) s += `<ellipse cx="${cx + 13}" cy="${chin + 6}" rx="7" ry="6" fill="${lite}" ${st} stroke-width="1.8"/><path d="M${cx + 8},${chin + 10} q5 3 10 0" fill="none" stroke="${sh}" stroke-width="1.6"/>`;
   if (hab === 'chemise' || hab === 'polo') {
     s += `<path d="M${cx - 21},170 L${cx - 5},192 L${cx - 2},175Z M${cx + 21},170 L${cx + 5},192 L${cx + 2},175Z" fill="${mixHex(shirt, '#ffffff', 0.22)}" ${st} stroke-width="2.2"/>`;
     if (hab === 'chemise') s += `<circle cx="${cx}" cy="200" r="1.8" fill="${INK}"/><circle cx="${cx}" cy="213" r="1.8" fill="${INK}"/>`;
@@ -770,64 +822,83 @@ function portraitSVG(p, extraClass = '') {
   }
   if (L.foulard) s += `<path d="M${cx - 26},168 Q${cx},186 ${cx + 26},168 L${cx + 24},178 Q${cx},196 ${cx - 24},178Z" fill="${L.foulard}" ${st} stroke-width="2.2"/>`;
   if (sg.has('tirage')) s += `<path d="M${cx - 13},${chin + 9} Q${cx - 8},${chin + 15} ${cx - 3},${chin + 16} M${cx + 13},${chin + 9} Q${cx + 8},${chin + 15} ${cx + 3},${chin + 16} M${cx - 6},173 L${cx},180 L${cx + 6},173" fill="none" ${st} stroke-width="1.8"/>`;
-  if (sg.has('purpura')) {
-    for (let i = 0; i < 9; i++) s += `<circle cx="${(cx - 14 + r() * 28).toFixed(1)}" cy="${(chin + 2 + r() * 18).toFixed(1)}" r="${(1.3 + r() * 1.6).toFixed(1)}" fill="#5a2350"/>`;
-  }
-  if (sg.has('eruption')) {
-    for (let i = 0; i < 6; i++) s += `<ellipse cx="${(cx - 14 + r() * 28).toFixed(1)}" cy="${(chin + r() * 18).toFixed(1)}" rx="${(4 + r() * 5).toFixed(1)}" ry="${(3 + r() * 3).toFixed(1)}" fill="#b4433a" opacity=".5"/>`;
-  }
+  if (sg.has('purpura')) for (let i = 0; i < 9; i++) s += `<circle cx="${(cx - 14 + r() * 28).toFixed(1)}" cy="${(chin + 2 + r() * 18).toFixed(1)}" r="${(1.3 + r() * 1.6).toFixed(1)}" fill="#5a2350"/>`;
+  if (sg.has('eruption')) for (let i = 0; i < 6; i++) s += `<ellipse cx="${(cx - 14 + r() * 28).toFixed(1)}" cy="${(chin + r() * 18).toFixed(1)}" rx="${(4 + r() * 5).toFixed(1)}" ry="${(3 + r() * 3).toFixed(1)}" fill="#b4433a" opacity=".5"/>`;
 
   /* oreilles */
+  const earC = sg.has('cyanose') ? mixHex(skin, '#6a76a6', 0.25) : skin;
   [-1, 1].forEach((d) => {
     const ox = cx + d * (w - 1);
-    s += `<ellipse cx="${ox}" cy="${ey + 5}" rx="7.5" ry="12" fill="${skin}" ${st} stroke-width="2.5"/><path d="M${ox + d * -1},${ey - 1} q${d * 3},4 0,10" fill="none" stroke="${sh}" stroke-width="2"/>`;
+    s += `<ellipse cx="${ox}" cy="${ey + 5}" rx="7.5" ry="12" fill="${earC}" ${st} stroke-width="2.5"/><path d="M${ox + d * -1},${ey - 1} q${d * 3},4 0,10" fill="none" stroke="${sh}" stroke-width="2"/>`;
+    if (sg.has('tophus')) s += `<circle cx="${ox + d * 4}" cy="${ey - 3}" r="1.9" fill="#f1ead2" stroke="${INK}" stroke-width=".9"/><circle cx="${ox + d * 5}" cy="${ey + 2}" r="1.5" fill="#f1ead2" stroke="${INK}" stroke-width=".9"/>`;
     if (L.boucles) s += `<circle cx="${ox}" cy="${ey + 19}" r="3" fill="#d6b14a" ${st} stroke-width="1.4"/>`;
   });
 
-  /* visage */
+  /* visage : modelé à la lumière de la lampe */
   const face = `M${cx},${top} C${cx + w * 0.95},${top} ${cx + w},${ey - 30} ${cx + w},${ey} C${cx + w},${ey + 28} ${cx + w * jaw},${chin - 10} ${cx},${chin} C${cx - w * jaw},${chin - 10} ${cx - w},${ey + 28} ${cx - w},${ey} C${cx - w},${ey - 30} ${cx - w * 0.95},${top} ${cx},${top}Z`;
-  s += `<path d="${face}" fill="${skin}"/>`;
-  s += `<path d="M${cx + w * 0.2},${top + 3} C${cx + w * 0.95},${top + 3} ${cx + w},${ey - 30} ${cx + w},${ey} C${cx + w},${ey + 28} ${cx + w * jaw},${chin - 10} ${cx + 4},${chin} C${cx + w * 0.55},${chin - 16} ${cx + w * 0.78},${ey + 16} ${cx + w * 0.74},${ey - 6} C${cx + w * 0.7},${ey - 36} ${cx + w * 0.5},${top + 12} ${cx + w * 0.2},${top + 3}Z" fill="${sh}" opacity=".55"/>`;
+  s += `<path d="${face}" fill="url(#${uid})"/>`;
+  s += `<path d="M${cx + w * 0.2},${top + 3} C${cx + w * 0.95},${top + 3} ${cx + w},${ey - 30} ${cx + w},${ey} C${cx + w},${ey + 28} ${cx + w * jaw},${chin - 10} ${cx + 4},${chin} C${cx + w * 0.55},${chin - 16} ${cx + w * 0.78},${ey + 16} ${cx + w * 0.74},${ey - 6} C${cx + w * 0.7},${ey - 36} ${cx + w * 0.5},${top + 12} ${cx + w * 0.2},${top + 3}Z" fill="${sh}" opacity=".42"/>`;
+  /* joues : un peu de rose, beaucoup plus avec la fièvre */
+  const blush = sg.has('fievre') || sg.has('rouge') ? 0.42 : sg.has('paleur') || sg.has('gris') || sg.has('ictere') ? 0.05 : 0.2;
+  [-1, 1].forEach((d) => { s += `<circle cx="${cx + d * 24}" cy="${ey + 20}" r="7.5" fill="#c4564c" opacity="${blush}"/>`; });
+  if (sg.has('cachexie')) [-1, 1].forEach((d) => {
+    s += `<path d="M${cx + d * (w - 12)},${ey + 12} C${cx + d * (w - 17)},${ey + 22} ${cx + d * (w - 15)},${ey + 34} ${cx + d * (w - 8)},${ey + 40}" fill="none" stroke="${sh}" stroke-width="2.4" opacity=".9"/><ellipse cx="${cx + d * (w - 8)}" cy="${ey - 18}" rx="5" ry="8" fill="${sh}" opacity=".35"/>`;
+  });
   s += `<path d="${face}" fill="none" ${st} stroke-width="2.8"/>`;
 
   /* signes sur le visage */
-  if (sg.has('fievre') || sg.has('rouge')) [-1, 1].forEach((d) => { s += `<ellipse cx="${cx + d * 24}" cy="${ey + 21}" rx="10" ry="5.5" fill="#d0473f" opacity=".38"/>`; });
-  if (sg.has('eruption')) {
-    for (let i = 0; i < 5; i++) s += `<ellipse cx="${(cx - 30 + r() * 60).toFixed(1)}" cy="${(ey + 14 + r() * 26).toFixed(1)}" rx="${(4 + r() * 4).toFixed(1)}" ry="${(2.5 + r() * 2.5).toFixed(1)}" fill="#b4433a" opacity=".45"/>`;
-  }
-  if (sg.has('angiomes')) {
-    [[cx - 28, ey + 36], [cx + 30, ey + 40]].forEach(([x, y]) => { s += `<g stroke="#b3332c" stroke-width="1.1"><path d="M${x - 4},${y} h8 M${x},${y - 4} v8 M${x - 3},${y - 3} l6 6 M${x + 3},${y - 3} l-6 6"/></g><circle cx="${x}" cy="${y}" r="1.5" fill="#b3332c"/>`; });
-  }
+  if (sg.has('eruption')) for (let i = 0; i < 5; i++) s += `<ellipse cx="${(cx - 30 + r() * 60).toFixed(1)}" cy="${(ey + 14 + r() * 26).toFixed(1)}" rx="${(4 + r() * 4).toFixed(1)}" ry="${(2.5 + r() * 2.5).toFixed(1)}" fill="#b4433a" opacity=".45"/>`;
+  if (sg.has('angiomes')) [[cx - 28, ey + 36], [cx + 30, ey + 40]].forEach(([x, y]) => { s += `<g stroke="#b3332c" stroke-width="1.1"><path d="M${x - 4},${y} h8 M${x},${y - 4} v8 M${x - 3},${y - 3} l6 6 M${x + 3},${y - 3} l-6 6"/></g><circle cx="${x}" cy="${y}" r="1.5" fill="#b3332c"/>`; });
 
-  /* rides */
-  if (age >= 48) s += `<path d="M${cx - 18},${top + 22} Q${cx},${top + 18} ${cx + 18},${top + 22}" fill="none" stroke="${sh}" stroke-width="2"/>`;
-  if (age >= 64) s += `<path d="M${cx - 14},${top + 29} Q${cx},${top + 26} ${cx + 14},${top + 29}" fill="none" stroke="${sh}" stroke-width="2"/>`;
+  /* rides (pas de rides du front du côté d'une paralysie faciale périphérique) */
+  const pfD = sg.has('pf_d');
+  if (age >= 48) s += pfD ? `<path d="M${cx},${top + 21} Q${cx + 9},${top + 19} ${cx + 18},${top + 22}" fill="none" stroke="${sh}" stroke-width="2"/>` : `<path d="M${cx - 18},${top + 22} Q${cx},${top + 18} ${cx + 18},${top + 22}" fill="none" stroke="${sh}" stroke-width="2"/>`;
+  if (age >= 64) s += `<path d="M${pfD ? cx : cx - 14},${top + 29} Q${cx},${top + 26} ${cx + 14},${top + 29}" fill="none" stroke="${sh}" stroke-width="2"/>`;
   if (age >= 45 && !sg.has('amimie')) [-1, 1].forEach((d) => {
-    if (sg.has('pf_d') && d === -1) return;
+    if (pfD && d === -1) return;
     s += `<path d="M${cx + d * 11},${ey + 24} Q${cx + d * 19},${ey + 32} ${cx + d * 17},${my + 2}" fill="none" stroke="${sh}" stroke-width="2.2"/>`;
   });
 
-  /* yeux + sourcils */
-  const scl = sg.has('ictere') ? '#e7cf4f' : '#f7f1e3';
-  const browAng = { neutre: [0, 0], inquiet: [3, -4], douleur: [-3, 4], fatigue: [1, 1], confus: [2, -2], souriant: [-1, -1], amimie: [0, 0], angoisse: [4, -5] }[ex] || [0, 0];
+  /* yeux : orbite, iris, paupières (qui clignent), poches */
+  const scl = sg.has('ictere') ? '#e2c43c' : sg.has('fievre') ? '#f3e6d8' : '#f5efe2';
+  const browAng = { neutre: [0, 0], inquiet: [3, -4], douleur: [-3, 4], fatigue: [1, 1], confus: [2, -2], souriant: [-1, -1], amimie: [0, 0], angoisse: [4, -5], irrite: [-3, 5] }[ex] || [0, 0];
+  const lids = [];
   [-1, 1].forEach((d) => {
     const x = cx + d * 17;
     const bx1 = x + d * 10, bx2 = x - d * 8;
-    const by1 = ey - 14 + browAng[0], by2 = ey - 15 + browAng[1];
+    const pfSide = pfD && d === -1;
+    const by1 = ey - 14 + browAng[0] + (pfSide ? 2 : 0), by2 = ey - 15 + browAng[1] + (pfSide ? 1 : 0);
+    s += `<ellipse cx="${x}" cy="${ey - 1}" rx="11.5" ry="8.5" fill="${sh}" opacity="${sg.has('cernes') || sg.has('cachexie') ? 0.46 : 0.3}"/>`;
     s += `<path d="M${bx1},${by1} Q${x},${Math.min(by1, by2) - 4} ${bx2},${by2}" fill="none" stroke="${hcName === 'blanc' || hcName === 'gris' ? mixHex(hc, INK, 0.35) : hcD}" stroke-width="4.2" stroke-linecap="round"/>`;
     if (ex === 'douleur') {
       s += `<path d="M${x - 7},${ey + 1} Q${x},${ey + 4} ${x + 7},${ey + 1}" fill="none" ${st} stroke-width="2.6"/><path d="M${x + d * 9},${ey - 2} l${d * 4},-2 M${x + d * 9},${ey + 3} l${d * 4},1" ${st} stroke-width="1.5"/>`;
-    } else {
-      const gaze = ex === 'confus' ? (d < 0 ? 2 : -1) : ex === 'amimie' ? 0 : (r() - 0.5) * 1.6;
-      s += `<ellipse cx="${x}" cy="${ey}" rx="7.6" ry="${ex === 'angoisse' ? 5.8 : 4.9}" fill="${scl}" ${st} stroke-width="1.7"/>`;
-      s += `<circle cx="${(x + gaze).toFixed(1)}" cy="${ey + 0.6}" r="2.9" fill="${INK}"/><circle cx="${(x + gaze - 0.9).toFixed(1)}" cy="${ey - 0.4}" r=".8" fill="#fff"/>`;
-      if (ex === 'fatigue' || ex === 'confus') s += `<path d="M${x - 8.5},${ey - 0.5} Q${x},${ey - 9} ${x + 8.5},${ey - 0.5} Q${x},${ey - 1.5} ${x - 8.5},${ey - 0.5}Z" fill="${sh}" ${st} stroke-width="1.6"/>`;
-      else s += `<path d="M${x - 8.3},${ey} Q${x},${ey - 7.6} ${x + 8.3},${ey}" fill="none" ${st} stroke-width="2.4"/>`;
+      return;
     }
-    if (age >= 52) s += `<path d="M${x - 6},${ey + 7} Q${x},${ey + 10} ${x + 6},${ey + 7}" fill="none" stroke="${sh}" stroke-width="1.6"/>`;
+    const ry = ex === 'angoisse' ? 5.8 : pfSide ? 5.6 : 4.9;
+    const cbh = (sg.has('cbh_d') && d === -1) || (sg.has('cbh_g') && d === 1);
+    const gaze = ex === 'confus' ? (d < 0 ? 1.6 : -0.8) : ex === 'amimie' ? 0 : (r() - 0.5) * 1.4;
+    const pup = cbh ? 0.9 : sg.has('fievre') ? 1.9 : 1.6;
+    s += `<ellipse cx="${x}" cy="${ey}" rx="7.6" ry="${ry}" fill="${scl}" ${st} stroke-width="1.5"/>`;
+    s += `<g class="iris"><circle cx="${(x + gaze).toFixed(1)}" cy="${ey + 0.5}" r="3.4" fill="${iris}" stroke="${mixHex(iris, INK, 0.5)}" stroke-width=".8"/><circle cx="${(x + gaze).toFixed(1)}" cy="${ey + 0.5}" r="${pup}" fill="${INK}"/><circle cx="${(x + gaze - 1.1).toFixed(1)}" cy="${ey - 0.6}" r=".8" fill="#fff"/></g>`;
+    // Paupière supérieure tombante (ptosis, Claude Bernard-Horner) ou lourde (fatigue, confusion)
+    const drop = sg.has('ptosis') ? (d < 0 ? 0.62 : 0.42) : cbh ? 0.55 : ex === 'fatigue' || ex === 'confus' ? 0.36 : ex === 'irrite' ? 0.22 : 0;
+    if (drop) {
+      const yl = ey - ry + 2 * ry * drop;
+      s += `<path d="M${x - 8.6},${ey - 0.5} Q${x},${ey - ry - 4} ${x + 8.6},${ey - 0.5} L${x + 8.2},${Math.min(ey, yl)} Q${x},${yl + 1.4} ${x - 8.2},${Math.min(ey, yl)}Z" fill="${skin}" ${st} stroke-width="1.6"/>`;
+    }
+    s += `<path d="M${x - 8.4},${ey} Q${x},${ey - ry - 3.2} ${x + 8.4},${ey}" fill="none" ${st} stroke-width="2.5"/>`;
+    s += `<path d="M${x - 7},${ey - ry - 3.2} Q${x},${ey - ry - 6.6} ${x + 7.5},${ey - ry - 2.6}" fill="none" stroke="${sh}" stroke-width="1.4"/>`;
+    if (ex === 'irrite') s += `<path d="M${x - 7},${ey + 3.2} Q${x},${ey + 1} ${x + 7},${ey + 3.2}" fill="${skin}" stroke="${sh}" stroke-width="1.4"/>`;
+    if (age >= 40 || sg.has('cernes') || ex === 'fatigue' || sg.has('bouffi')) {
+      const puff = sg.has('bouffi');
+      s += `<path d="M${x - 7},${ey + 5} Q${x},${ey + (puff ? 11 : 9)} ${x + 7},${ey + 5}" fill="${puff ? lite : 'none'}" stroke="${sg.has('cernes') ? mixHex(sh, '#4b3a52', 0.4) : sh}" stroke-width="${sg.has('cernes') ? 2.2 : 1.5}"/>`;
+    }
     if (age >= 66) s += `<path d="M${x + d * 10},${ey - 1} l${d * 5},-3 M${x + d * 10},${ey + 2} l${d * 5},2" stroke="${sh}" stroke-width="1.4"/>`;
+    // Paupière du clignement (la paralysie faciale empêche de fermer complètement l'œil)
+    lids.push(`<path class="lid${pfSide ? ' half' : ''}" d="M${x - 8.8},${ey - 0.3} Q${x},${ey - ry - 4.2} ${x + 8.8},${ey - 0.3} Q${x},${ey + ry + 0.8} ${x - 8.8},${ey - 0.3}Z" fill="${skin}" stroke="${INK}" stroke-width="1.6"/>`);
   });
-  if (ex === 'douleur' || ex === 'angoisse') s += `<path d="M${cx - 3},${ey - 17} l1,6 M${cx + 3},${ey - 17} l-1,6" ${st} stroke-width="1.5"/>`;
+  s += lids.join('');
+  if (ex === 'douleur' || ex === 'angoisse' || ex === 'irrite') s += `<path d="M${cx - 3},${ey - 17} l1,6 M${cx + 3},${ey - 17} l-1,6" ${st} stroke-width="1.5"/>`;
 
   /* nez */
   const nv = L.nez ?? Math.floor(r() * 3);
@@ -836,6 +907,8 @@ function portraitSVG(p, extraClass = '') {
     `M${cx},${ey + 2} C${cx + 2},${ey + 12} ${cx + 11},${ey + 20} ${cx + 8},${ey + 26} C${cx + 4},${ey + 30} ${cx - 4},${ey + 29} ${cx - 8},${ey + 24}`,
     `M${cx - 6},${ey + 22} Q${cx},${ey + 29} ${cx + 6},${ey + 22}`,
   ][nv];
+  s += `<ellipse cx="${cx + 3}" cy="${ey + 29}" rx="8" ry="2.4" fill="${sh}" opacity=".4"/>`;
+  if (sg.has('cyanose')) s += `<ellipse cx="${cx}" cy="${ey + 24}" rx="5" ry="3.5" fill="#6a76a6" opacity=".25"/>`;
   s += `<path d="${nose}" fill="none" ${st} stroke-width="2.3"/>`;
   if (nv === 2) s += `<circle cx="${cx - 3}" cy="${ey + 24}" r="1" fill="${INK}"/><circle cx="${cx + 3}" cy="${ey + 24}" r="1" fill="${INK}"/>`;
 
@@ -859,9 +932,11 @@ function portraitSVG(p, extraClass = '') {
     confus: `M${cx - 12},${my} C${cx - 6},${my - 3} ${cx - 2},${my + 3} ${cx + 3},${my} C${cx + 7},${my - 3} ${cx + 10},${my + 2} ${cx + 12},${my}`,
     amimie: `M${cx - 11},${my} L${cx + 11},${my}`,
     douleur: `M${cx - 13},${my - 1} Q${cx},${my - 5} ${cx + 13},${my - 1}`,
+    irrite: `M${cx - 12},${my + 3} Q${cx},${my - 1.5} ${cx + 12},${my + 3}`,
   };
   let mc = mouths[ex] || mouths.neutre;
-  if (sg.has('pf_d')) mc = `M${cx - 13},${my + 6} Q${cx - 2},${my + 4} ${cx + 12},${my - 1}`;
+  if (pfD) mc = `M${cx - 13},${my + 6} Q${cx - 2},${my + 4} ${cx + 12},${my - 1}`;
+  if (ex !== 'douleur') s += `<path d="M${cx - 7},${my + 4.5} Q${cx},${my + 7.5} ${cx + 7},${my + 4.5}" fill="none" stroke="${sg.has('cyanose') ? '#6a76a6' : sh}" stroke-width="1.8" opacity=".8"/>`;
   s += `<g class="mouth">`;
   if (ex === 'douleur') s += `<path class="mc" d="M${cx - 13},${my - 1} Q${cx},${my - 5} ${cx + 13},${my - 1} Q${cx},${my + 7} ${cx - 13},${my - 1}Z" fill="#f4eee0" stroke="${lip}" stroke-width="2.4"/><path class="mc" d="M${cx - 6},${my - 3} v7 M${cx},${my - 3.5} v8 M${cx + 6},${my - 3} v7" stroke="${INK}" stroke-width="1"/>`;
   else s += `<path class="mc" d="${mc}" fill="none" stroke="${lip}" stroke-width="${sg.has('cyanose') ? 3.4 : 2.6}" stroke-linecap="round"/>`;
@@ -879,16 +954,17 @@ function portraitSVG(p, extraClass = '') {
   }
 
   /* lunettes */
-  if (L.lunettes) {
-    s += `<g fill="rgba(210,230,235,.16)" ${st} stroke-width="2.3"><rect x="${cx - 31}" y="${ey - 9}" width="25" height="18" rx="6"/><rect x="${cx + 6}" y="${ey - 9}" width="25" height="18" rx="6"/></g><path d="M${cx - 6},${ey - 2} Q${cx},${ey - 6} ${cx + 6},${ey - 2} M${cx - 31},${ey - 3} L${cx - w + 2},${ey - 6} M${cx + 31},${ey - 3} L${cx + w - 2},${ey - 6}" fill="none" ${st} stroke-width="2.1"/>`;
-  }
+  if (L.lunettes) s += `<g fill="rgba(210,230,235,.16)" ${st} stroke-width="2.3"><rect x="${cx - 31}" y="${ey - 9}" width="25" height="18" rx="6"/><rect x="${cx + 6}" y="${ey - 9}" width="25" height="18" rx="6"/></g><path d="M${cx - 6},${ey - 2} Q${cx},${ey - 6} ${cx + 6},${ey - 2} M${cx - 31},${ey - 3} L${cx - w + 2},${ey - 6} M${cx + 31},${ey - 3} L${cx + w - 2},${ey - 6}" fill="none" ${st} stroke-width="2.1"/>`;
 
   /* sueurs */
   if (sg.has('sueurs')) [[cx + 22, top + 24], [cx - 26, top + 31], [cx + w - 7, ey - 10], [cx - w + 9, ey + 4]].forEach(([x, y]) => {
     s += `<path d="M${x},${y} C${x - 3},${y + 5} ${x - 4},${y + 8} ${x},${y + 10} C${x + 4},${y + 8} ${x + 3},${y + 5} ${x},${y}Z" fill="#cfe7f2" ${st} stroke-width="1.3"/>`;
   });
 
-  return `<svg class="portrait ${extraClass}" viewBox="0 0 200 222" role="img" aria-label="${esc(p.nom)}"><g filter="url(#wob)">${s}</g></svg>`;
+  // Rythme propre à chaque patient : clignements, regard ; respiration rapide s'il tire
+  const vars = `--bk:${(sg.has('amimie') ? 13 + r() * 4 : 3.8 + r() * 3.4).toFixed(1)}s;--bd:${(r() * 3).toFixed(1)}s;--gz:${(7 + r() * 6).toFixed(1)}s;--gd:${(r() * 4).toFixed(1)}s`;
+  const cls = [extraClass, sg.has('tirage') || sg.has('cyanose') ? 'dysp' : '', ex === 'confus' ? 'conf' : '', sg.has('amimie') ? 'fige' : ''].filter(Boolean).join(' ');
+  return `<svg class="portrait ${cls}" style="${vars}" viewBox="0 0 200 222" role="img" aria-label="${esc(p.nom)}">${defs}<g filter="url(#wob)">${s}</g></svg>`;
 }
 
 function hairFront(hs, cx, w, top, ey) {
@@ -936,6 +1012,7 @@ const ICONS = {
   son: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
   muet: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>',
   sonnette: '<path d="M4 18h16M6 18a6 6 0 0 1 12 0M12 9V7M10 7h4"/>',
+  radio: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 6v12M8.5 8.5c1.5.8 5.5.8 7 0M8 12c2 .8 6 .8 8 0M8.5 15.5c1.5.8 5.5.8 7 0"/>',
   tube: '<path d="M8 3h8M10 3v14.5a2 2 0 0 0 4 0V3"/><path d="M10 11h4"/>',
   poche: '<rect x="6" y="3.5" width="12" height="13" rx="3"/><path d="M12 16.5V21M9.5 8h5M9.5 11.5h5"/>',
 };
@@ -1207,6 +1284,77 @@ function gradeStamp(g) {
   const col = g === 'A' || g === 'B' ? 'g' : g === 'C' ? 'o' : 'r';
   return `<span class="gstamp stamp-${col}"><b>${g}</b></span>`;
 }
+
+/* ---------- photos.js ---------- */
+/* ============ photos.js — les vraies images (frottis, myélogramme, radios, peau) ============
+   Deux versions de l'appli, réglées par build.mjs :
+   · version privée (artifact Claude) : images tirées des ronéos du Tutorat (© TUTECS), fichiers img/<clé>.jpg
+     à côté de la page. Elles ne vont JAMAIS dans le dépôt GitHub public.
+   · version publique (GitHub Pages) : images sous licence libre de Wikimedia Commons, chargées depuis Commons
+     puis gardées hors ligne par le service worker. Auteur et lien vers la page du fichier sous chaque image.
+   Sans photo pour la version en cours, on garde le dessin à l'encre. */
+const BUILD = 'public';
+const PHOTOS = {
+  'frottis-normal': { l: 'Frottis sanguin normal', w: ['Normal_Adult_Blood_Smear.JPG', 'Keith Chambers'] },
+  'frottis-sphero': { l: 'Sphérocytes : petites hématies rondes, sans pâleur centrale', r: 'Érythropoïèse', w: ['Hereditary_Spherocytosis_smear_2010-03-17.JPG', 'Paulo H. Orlandi Mourão'] },
+  'frottis-drepano': { l: 'Drépanocytes : hématies en faucille', r: 'Érythropoïèse', w: ['Sickle_Cell_Anemia_(5610746554).jpg', 'Ed Uthman'] },
+  'frottis-schizo': { l: 'Schizocytes : hématies fragmentées (flèches)', lw: 'Schizocytes : hématies fragmentées', r: 'Insuffisance médullaire, thrombopénie, neutropénie', w: ['Schizocyte_smear_2009-12-22.JPG', 'Paulo H. Orlandi Mourão'] },
+  'frottis-micro': { l: 'Hématies petites et pâles : microcytose, hypochromie', w: ['Iron-deficiency_Anemia,_Peripheral_Blood_Smear_(4422704616).jpg', 'Ed Uthman'] },
+  'frottis-macro': { l: 'Polynucléaire neutrophile hypersegmenté', r: 'Érythropoïèse', w: ['Hyperlobated_Neutrophil_(8612790151).jpg', 'Ed Uthman'] },
+  'frottis-blastes': { l: 'Blaste (avec un corps d\'Auer)', w: ['Myeloblast_with_Auer_Rod_smear_2009-11-23.JPG', 'Paulo H. Orlandi Mourão'] },
+  'frottis-llc': { l: 'Petits lymphocytes et ombres de Gumprecht (flèches)', lw: 'Lymphocytes et ombres de Gumprecht (cellules écrasées)', r: 'Lymphocytes normaux et pathologies', w: ['Smear_cells.jpg', 'Graham Beards'] },
+  'frottis-mni': { l: 'Grandes cellules lymphoïdes hyperbasophiles et polymorphes', r: 'Lymphocytes normaux et pathologies', w: ['Infectious_Mononucleosis_2.jpg', 'Ed Uthman'] },
+  'frottis-rouleaux': { l: 'Hématies en rouleaux, empilées comme des pièces', lw: 'Hématies en rouleaux (et un plasmocyte qui circule)', r: 'Splénomégalie, adénopathie et myélome', w: ['Multiple_myeloma_peripheral_blood_morphology_-_rouleaux,_background_staining_and_plasma_cell.jpg', 'SpicyMilkBoy'] },
+  'frottis-myelemie': { l: 'Myélémie : tous les stades de la lignée granuleuse', r: 'Syndromes myéloprolifératifs et hyperéosinophilie', w: ['Chronic_Myeloid_Leukemia_smear_2009-04-09.JPG', 'Paulo H. Orlandi Mourão'] },
+  'myelo-plasmo': { l: 'Myélogramme : plasmocytes en excès', r: 'Splénomégalie, adénopathie et myélome', w: ['Multiple_myeloma_(1)_MG_stain.jpg', 'KGH'] },
+  'epp-pic': { l: 'Électrophorèse : pic monoclonal à base étroite', r: 'Splénomégalie, adénopathie et myélome' },
+  'epp-normal': { l: 'Électrophorèse : profil normal (albumine, α1, α2, β, γ)', r: 'Splénomégalie, adénopathie et myélome' },
+  'glossite': { l: 'Glossite de Hunter : langue lisse, rouge, dépapillée', r: 'Érythropoïèse' },
+  'angine-mni': { l: 'Angine de la MNI : érythémato-pultacée, la luette épargnée', r: 'Lymphocytes normaux et pathologies' },
+  'adenopathie': { l: 'Adénopathie cervicale', r: 'Lymphocytes normaux et pathologies' },
+  'dress': { l: 'Éruption maculo-papuleuse étendue', r: 'Syndromes myéloprolifératifs et hyperéosinophilie' },
+  'petechies': { l: 'Purpura en pétéchies', r: 'Sémiologie dermatologique' },
+  'zona': { l: 'Zona : vésicules en bouquets, puis croûtes', r: 'Sémiologie dermatologique' },
+  'lyell': { l: 'Syndrome de Lyell : l\'épiderme se décolle', r: 'Sémiologie dermatologique' },
+  'melanome': { l: 'Mélanome : asymétrique, bords irréguliers, couleur inhomogène', r: 'Sémiologie dermatologique' },
+  'psoriasis': { l: 'Psoriasis : plaques érythémato-squameuses bien limitées', r: 'Sémiologie dermatologique' },
+  'basocellulaire': { l: 'Carcinome basocellulaire : bordure perlée', r: 'Sémiologie dermatologique' },
+  'tophus': { l: 'Tophus goutteux de l\'oreille', r: 'Sémiologie rhumatologique 2' },
+  'radio-pr': { l: 'Radio de main : déminéralisation en bandes des têtes métacarpiennes', lw: 'Radio de main : polyarthrite rhumatoïde', r: 'Sémiologie rhumatologique 2', w: ['Rheumatoide_Arthritis_der_Hand_65W_-_CR_ap_-_001.jpg', ''] },
+  'radio-tassement': { l: 'Radio du rachis de profil : tassements vertébraux', r: 'Sémiologie rhumatologique 2' },
+  'radio-myelome': { l: 'Crâne : ostéolyses « à l\'emporte-pièce »', lw: 'Fémur : lésions lytiques du myélome', r: 'Sémiologie rhumatologique 2', w: ['Left_femur_with_myeloma.jpg', 'Mikael Häggström'] },
+};
+const COMMONS = 'https://commons.wikimedia.org/wiki/';
+
+/* La photo d'une clé pour la version en cours, ou null */
+function photoOf(k) {
+  const p = PHOTOS[k];
+  if (!p) return null;
+  if (BUILD === 'prive' && p.r) return { src: `img/${k}.jpg`, cap: p.l, cred: `Ronéo « ${p.r} » · © TUTECS` };
+  if (BUILD === 'public' && p.w) {
+    const f = encodeURIComponent(p.w[0]);
+    return { src: `${COMMONS}Special:FilePath/${f}?width=960`, cap: p.lw || p.l, cred: `${p.w[1] ? p.w[1] + ' · ' : ''}Wikimedia Commons`, href: `${COMMONS}File:${f}` };
+  }
+  return null;
+}
+
+/* Une figure : la photo si on l'a (le dessin reste caché derrière, au cas où l'image ne charge pas), sinon le dessin */
+function figureHTML(k, dessin) {
+  const ph = photoOf(k);
+  if (!ph) return dessin || '';
+  const cred = ph.href ? `<a href="${ph.href}" target="_blank" rel="noopener">${esc(ph.cred)}</a>` : esc(ph.cred);
+  return `<figure class="photo"><img class="ph" src="${ph.src}" alt="${esc(ph.cap)}" decoding="async">${dessin ? `<div class="dessin" hidden>${dessin}</div>` : ''}<figcaption>${esc(ph.cap)}<small>${cred}</small></figcaption></figure>`;
+}
+
+/* Image introuvable (hors ligne, lien cassé) : on retombe sur le dessin */
+if (typeof document !== 'undefined') document.addEventListener('error', (e) => {
+  const im = e.target;
+  if (!im || im.tagName !== 'IMG' || !im.classList.contains('ph')) return;
+  const fig = im.closest('figure');
+  const d = fig && fig.querySelector('.dessin');
+  if (d) { d.hidden = false; im.remove(); fig.classList.add('ko'); }
+  else if (fig) { im.remove(); fig.classList.add('ko'); fig.insertAdjacentHTML('afterbegin', '<p class="phko">Image indisponible hors ligne.</p>'); }
+}, true);
 
 /* ---------- data-base.js ---------- */
 /* ============ data-base.js — services, règles du Patron, rangs, objectifs ============ */
@@ -3435,6 +3583,9 @@ const TROUSSE = [
     ['groupage', 'Groupage ABO-RH-K et RAI'],
     ['hemocultures', 'Hémocultures'],
   ] },
+  { g: 'Imagerie', i: 'radio', items: [
+    ['radio_os', 'Radiographie de l\'os ou de l\'articulation douloureuse'],
+  ] },
   { g: 'Transfusion', i: 'poche', items: [
     ['tr_stop', 'Arrêter la transfusion (garder la voie veineuse)'],
     ['tr_verif', 'Vérifier identité, poche et fiche de délivrance'],
@@ -3446,6 +3597,7 @@ const GESTE = {};
 TROUSSE.forEach((g) => g.items.forEach(([id, t]) => { GESTE[id] = { t, g: g.g }; }));
 
 const NORMAL = {
+  radio_os: 'Pas d\'anomalie osseuse ni articulaire visible.',
   aspect: 'Bon état général. Conscient{e}, coloration normale, pas de sueurs.',
   glasgow: 'Glasgow 15 (Y4 V5 M6).',
   ganglions: 'Pas d\'adénopathie palpable.',
@@ -3533,6 +3685,10 @@ const NORMAL = {
 const BIO_SERV = new Set(['hemato', 'ih', 'hemostase']);
 const BIO_NA = 'Prélèvement parti au labo : le résultat n\'arrivera pas avant la fin de la consultation. Ici, ton examen clinique doit suffire.';
 const bioNA = (P, id) => GESTE[id] && GESTE[id].g === 'Biologie' && id !== 'hemocultures' && P.E[id] == null && !BIO_SERV.has(P.s);
+/* La radio : au programme en rhumatologie (arthrose, arthrite, tassement) et dans le myélome */
+const RADIO_NA = 'Pas d\'indication : rien dans ce tableau ne justifie une radio des os.';
+const radioNA = (P, id) => id === 'radio_os' && P.E[id] == null && P.s !== 'rhumato';
+const naTxt = (P, id) => (bioNA(P, id) ? BIO_NA : radioNA(P, id) ? RADIO_NA : null);
 
 /* Constantes normales tirées au sort, le modèle peut en remplacer certaines */
 function constantesTxt(over, rnd) {
@@ -3808,7 +3964,7 @@ MOD('pr', {
     inquiet: 'De finir avec les mains déformées…',
   },
   K: ['horaire|raideur', 'articul|dl_siege', 'debut', 'dl_fact', 'tabac'],
-  E: { constantes: { T: 37.8 }, mains: 'Doigts en fuseau (IPP gonflées), MCP gonflées, des deux côtés. IPD normales. Pas de nodosités d\'Heberden ni de Bouchard.', articulations: 'Synovites des MCP 2-3, des IPP 2-3-4 et des poignets, des deux côtés ; douleur à la pression des avant-pieds.', peau: 'Pas de psoriasis, pas d\'éruption du visage.' },
+  E: { constantes: { T: 37.8 }, radio_os: { img: 'radio-pr', r: 'Mains et pieds : déminéralisation en bandes des têtes articulaires (métacarpo-phalangiennes), pincement diffus de l\'interligne, érosion osseuse sur une tête de 5e métatarsien.' }, mains: 'Doigts en fuseau (IPP gonflées), MCP gonflées, des deux côtés. IPD normales. Pas de nodosités d\'Heberden ni de Bouchard.', articulations: 'Synovites des MCP 2-3, des IPP 2-3-4 et des poignets, des deux côtés ; douleur à la pression des avant-pieds.', peau: 'Pas de psoriasis, pas d\'éruption du visage.' },
   KE: ['mains', 'articulations', 'peau|ongles'],
   dx: ['Polyarthrite rhumatoïde', 'PR', 'Polyarthrite rhumatoïde débutante'], part: ['Rhumatisme inflammatoire', 'Polyarthrite', 'Arthrose', 'Spondyloarthrite'],
   o: { avis: 1, domicile: 0, urgence: 0.25 }, fiche: '@rhumato-pr',
@@ -3844,7 +4000,7 @@ MOD('melanome', {
     atcd_fam: 'Mon père a eu un mélanome.', prurit: 'Il a saigné une fois, quand je me suis gratté{e}.', atcd: 'Rien de particulier.',
   },
   K: ['lesion|evol', 'soleil|travail', 'atcd_fam'],
-  E: { peau_totale: { pick: 1, r: 'Un nævus se distingue des autres : 9 mm, asymétrique, bords irréguliers, plusieurs couleurs.' }, peau: 'Une cinquantaine de nævus sur le dos ; l\'un d\'eux ne ressemble pas aux autres.', dermoscopie: 'Réseau pigmentaire atypique, couleurs multiples.' },
+  E: { peau_totale: { pick: 1, r: 'Un nævus se distingue des autres : 9 mm, asymétrique, bords irréguliers, plusieurs couleurs.' }, peau: { img: 'melanome', r: 'Une cinquantaine de nævus sur le dos ; l\'un d\'eux ne ressemble pas aux autres.' }, dermoscopie: 'Réseau pigmentaire atypique, couleurs multiples.' },
   KE: ['peau_totale|peau', 'dermoscopie', 'ganglions'],
   dx: ['Mélanome', 'Mélanome cutané'], part: ['Nævus atypique', 'Carcinome basocellulaire'],
   o: { avis: 1, domicile: 0, urgence: 0.25 }, fiche: '@derma-melanome',
@@ -4305,7 +4461,7 @@ MOD('cordonal', {
 });
 
 MOD('myasthenie', {
-  s: 'neuro', age: [22, 72], diff: 2, look: { ex: 'fatigue' }, main: ['vision', 'deficit'],
+  s: 'neuro', age: [22, 72], diff: 2, look: { ex: 'fatigue', sg: ['ptosis'] }, main: ['vision', 'deficit'],
   motif: 'Paupières qui tombent et vision double',
   ouv: 'Le soir, mes paupières tombent et je vois double. Le matin, tout va bien. Et je fatigue vite quand je fais un effort.',
   A: {
@@ -4359,7 +4515,7 @@ MOD('neurogene', {
 });
 
 MOD('goutte', {
-  s: 'rhumato', sexe: 'M', age: [40, 72], look: { ex: 'douleur', w: 4 }, main: ['articul', 'douleur'],
+  s: 'rhumato', sexe: 'M', age: [40, 72], look: { ex: 'douleur', w: 4, sg: ['tophus'] }, main: ['articul', 'douleur'],
   motif: 'Gros orteil rouge et très douloureux',
   ouv: 'Mon gros orteil {cd} me fait un mal de chien depuis cette nuit. Même le drap, je ne le supportais pas !',
   A: {
@@ -4370,7 +4526,7 @@ MOD('goutte', {
     trauma: 'Non, je ne me suis pas cogné.', ttt: 'Un cachet pour la tension.', lesion: 'Non, pas de plaie au pied.',
   },
   K: ['debut', 'articul|dl_siege', 'episodes', 'atcd|atcd_fam', 'alimentation|alcool', 'trauma|lesion'],
-  E: { articulations: 'Base du gros orteil {cd} (MTP1) rouge, gonflée, chaude, extrêmement douloureuse au moindre contact.', pieds: 'Pas de plaie, pas de porte d\'entrée.', peau: 'Petits nodules blanchâtres sur l\'hélix des oreilles (tophus).', constantes: { T: 37.6, PA: '148/88' } },
+  E: { articulations: 'Base du gros orteil {cd} (MTP1) rouge, gonflée, chaude, extrêmement douloureuse au moindre contact.', pieds: 'Pas de plaie, pas de porte d\'entrée.', peau: { img: 'tophus', r: 'Petits nodules blanchâtres sur l\'hélix des oreilles (tophus).' }, constantes: { T: 37.6, PA: '148/88' } },
   KE: ['articulations', 'pieds|peau', 'constantes'],
   dx: ['Crise de goutte', 'Goutte', 'Accès goutteux', 'Arthrite goutteuse', 'Accès aigu de goutte'], part: ['Arthrite septique', 'Arthrose', 'Chondrocalcinose', 'Monoarthrite'],
   o: { avis: 1, domicile: 0.5, urgence: 0.25 }, fiche: 'goutte',
@@ -4388,7 +4544,7 @@ MOD('arthrose', {
     masse: 'Des petites bosses dures sur les articulations des doigts.', fievre: 'Non.', aeg: 'Non.', lesion: 'Non.', atcd_fam: 'Ma mère avait les mêmes mains.',
   },
   K: ['articul|dl_siege', 'horaire', 'raideur', 'dl_fact', 'debut|evol'],
-  E: { mains: 'Nodosités dures des articulations du bout des doigts (Heberden) et du milieu des doigts (Bouchard). Les articulations à la base des doigts (MCP) sont épargnées.', articulations: 'Pas de synovite franche, pas de gonflement des MCP ni des poignets.', peau: 'Pas de psoriasis.' },
+  E: { radio_os: 'Pincement localisé de l\'interligne, ostéophytes (« becs de perroquet »), ostéocondensation sous-chondrale.', mains: 'Nodosités dures des articulations du bout des doigts (Heberden) et du milieu des doigts (Bouchard). Les articulations à la base des doigts (MCP) sont épargnées.', articulations: 'Pas de synovite franche, pas de gonflement des MCP ni des poignets.', peau: 'Pas de psoriasis.' },
   KE: ['mains', 'articulations'],
   dx: ['Arthrose digitale', 'Arthrose des mains', 'Arthrose'], part: ['Polyarthrite rhumatoïde', 'Goutte'],
   o: { domicile: 1, avis: 0.75, urgence: 0 }, fiche: 'meca',
@@ -4407,7 +4563,7 @@ MOD('spa', {
     transit: 'Normal.', atcd_fam: 'Mon père a eu des problèmes de dos toute sa vie.', fievre: 'Non.', aeg: 'Je suis fatigué{e}, mais je n\'ai pas maigri.',
   },
   K: ['horaire', 'raideur', 'dl_fact', 'debut|episodes', 'muqueuses|lesion|transit', 'atcd_fam'],
-  E: { rachis: 'Raideur lombaire, Schober diminué (10 → 12 cm), sans point douloureux radiculaire.', lasegue: 'Négatif.', ongles: 'Ponctuations en dé à coudre sur quelques ongles.', peau: 'Pas de plaque de psoriasis.', articulations: 'Pas d\'arthrite périphérique.' },
+  E: { radio_os: 'Bassin : sacro-iliite radiographique. (Au tout début, la radio peut encore être normale : c\'est l\'IRM qui montre la sacro-iliite.)', rachis: 'Raideur lombaire, Schober diminué (10 → 12 cm), sans point douloureux radiculaire.', lasegue: 'Négatif.', ongles: 'Ponctuations en dé à coudre sur quelques ongles.', peau: 'Pas de plaque de psoriasis.', articulations: 'Pas d\'arthrite périphérique.' },
   KE: ['rachis', 'ongles|peau', 'lasegue|articulations'],
   dx: ['Spondyloarthrite', 'Spondyloarthrite axiale', 'Spondylarthrite ankylosante', 'Rhumatisme inflammatoire axial'], part: ['Lombalgie commune', 'Sciatique', 'Polyarthrite rhumatoïde'],
   o: { avis: 1, urgence: 0, domicile: 0 }, fiche: 'spa',
@@ -4448,7 +4604,7 @@ MOD('tassement', {
     episodes: 'Jamais eu mal au dos comme ça.',
   },
   K: ['trauma|debut', 'atcd|contracept', 'tabac', 'aeg', 'fievre', 'sphincter'],
-  E: { taille: 'Elle mesure 6 cm de moins qu\'à 20 ans.', rachis: 'Douleur à la palpation d\'une épineuse à la jonction dorso-lombaire, cyphose discrète.', sensibilite: 'Normale.', rot: 'Normaux.' },
+  E: { taille: 'Elle mesure 6 cm de moins qu\'à 20 ans.', rachis: 'Douleur à la palpation d\'une épineuse à la jonction dorso-lombaire, cyphose discrète.', radio_os: { img: 'radio-tassement', r: 'Rachis de profil : tassement d\'une vertèbre de la jonction dorso-lombaire.' }, sensibilite: 'Normale.', rot: 'Normaux.' },
   KE: ['taille', 'rachis', 'rot|sensibilite'],
   dx: ['Tassement vertébral ostéoporotique', 'Fracture vertébrale ostéoporotique', 'Tassement vertébral', 'Fracture vertébrale', 'Ostéoporose'], part: ['Métastase vertébrale', 'Lumbago'],
   o: { avis: 1, domicile: 0.5, urgence: 0 }, fiche: 'osteo',
@@ -4560,7 +4716,7 @@ MOD('psoriasis', {
     dl_dos: 'Non.', atcd_fam: 'Mon père avait les mêmes plaques.', atcd: 'Rien.', ttt: 'Des crèmes hydratantes, sans effet.',
   },
   K: ['lesion', 'debut|evol', 'articul', 'atcd_fam'],
-  E: { peau: 'Plaques rouges épaisses, bien limitées, recouvertes de squames blanches, sur les coudes, les genoux et la région sacrée.', ongles: 'Ponctuations en dé à coudre sur plusieurs ongles ; squames du cuir chevelu.', articulations: 'Pas d\'arthrite.' },
+  E: { peau: { img: 'psoriasis', r: 'Plaques rouges épaisses, bien limitées, recouvertes de squames blanches, sur les coudes, les genoux et la région sacrée.' }, ongles: 'Ponctuations en dé à coudre sur plusieurs ongles ; squames du cuir chevelu.', articulations: 'Pas d\'arthrite.' },
   KE: ['peau', 'ongles', 'articulations'],
   dx: ['Psoriasis', 'Psoriasis vulgaire', 'Psoriasis en plaques'], part: ['Eczéma', 'Mycose'],
   o: { domicile: 1, avis: 1, urgence: 0 }, fiche: 'psoriasis',
@@ -4577,7 +4733,7 @@ MOD('basocellulaire', {
     douleur: 'Non, pas de douleur.', masse: 'Juste ce bouton.', atcd: 'Rien de particulier.', atcd_fam: 'Rien.',
   },
   K: ['lesion', 'debut|evol', 'soleil|travail'],
-  E: { peau: 'Sur l\'aile du nez : petite lésion rosée, au bord perlé, translucide, qui évolue lentement.', dermoscopie: 'Bordure perlée bien visible.', ganglions: 'Pas d\'adénopathie.', bouche: 'Muqueuses normales.' },
+  E: { peau: { img: 'basocellulaire', r: 'Sur l\'aile du nez : petite lésion rosée, au bord perlé, translucide, qui évolue lentement.' }, dermoscopie: 'Bordure perlée bien visible.', ganglions: 'Pas d\'adénopathie.', bouche: 'Muqueuses normales.' },
   KE: ['peau', 'dermoscopie|ganglions'],
   dx: ['Carcinome basocellulaire', 'Basocellulaire', 'Carcinome cutané'], part: ['Carcinome spinocellulaire', 'Mélanome', 'Kératose'],
   o: { avis: 1, domicile: 0, urgence: 0 }, fiche: 'tumeurs',
@@ -5055,7 +5211,7 @@ MOD('biermer', {
       dx: ['Carence en vitamine B12', 'Carence en B12', 'Carence d\'apport en vitamine B12', 'Carence en vitamine B12 par végétalisme', 'Anémie macrocytaire par carence en vitamine B12'] },
   ],
   K: ['debut|evol', 'aeg|dyspnee', 'sensib|marche', 'muqueuses', 'atcd', 'alimentation', 'ttt|alcool'],
-  E: { constantes: { FC: 94 }, aspect: 'Pâleur cutanéo-muqueuse.', peau: 'Pâleur, peau sèche.', bouche: 'Langue lisse, rouge, dépapillée (glossite de Hunter).', romberg: 'Romberg positif : elle oscille et chute dès qu\'elle ferme les yeux.', sensibilite: 'Vibrations mal perçues aux deux pieds ; sens de position des orteils perturbé.', babinski: 'Extension du gros orteil des deux côtés.', marche: 'Marche prudente, élargie ; elle regarde ses pieds.',
+  E: { constantes: { FC: 94 }, aspect: 'Pâleur cutanéo-muqueuse.', peau: 'Pâleur, peau sèche.', bouche: { img: 'glossite', r: 'Langue lisse, rouge, dépapillée (glossite de Hunter).' }, romberg: 'Romberg positif : elle oscille et chute dès qu\'elle ferme les yeux.', sensibilite: 'Vibrations mal perçues aux deux pieds ; sens de position des orteils perturbé.', babinski: 'Extension du gros orteil des deux côtés.', marche: 'Marche prudente, élargie ; elle regarde ses pieds.',
     nfs: 'Hb 71 g/L ↓ · VGM 121 fL ↑ (macrocytose) · leucocytes 3,1 G/L ↓ (PNN 1,4 ↓) · plaquettes 98 G/L ↓ : pancytopénie.', retic: 'Réticulocytes 22 G/L (bas : arégénérative).',
     frottis: { img: 'frottis-macro', r: 'Gros globules rouges (macrocytes) ; polynucléaires hypersegmentés (5-6 lobes), très évocateurs.' }, b12: 'Vitamine B12 effondrée · folates normaux.', hemolyse: 'Bilirubine libre augmentée, LDH très augmentées (hémolyse intramédullaire).' },
   KE: ['peau|aspect', 'bouche', 'romberg|sensibilite', 'nfs', 'b12'],
@@ -5414,7 +5570,7 @@ MOD('thrombocytemie', {
 });
 
 MOD('dress', {
-  s: 'hemato', age: [45, 78], diff: 3, u: 14, look: { ex: 'fatigue', sg: ['fievre', 'eruption'] }, main: ['lesion', 'fievre'],
+  s: 'hemato', age: [45, 78], diff: 3, u: 14, look: { ex: 'fatigue', sg: ['fievre', 'eruption', 'bouffi'] }, main: ['lesion', 'fievre'],
   motif: 'Fièvre et éruption étendue',
   ouv: 'Depuis trois jours j\'ai de la fièvre et des plaques rouges qui s\'étendent partout sur le corps. Mon visage est tout gonflé.',
   A: {
@@ -5426,7 +5582,7 @@ MOD('dress', {
     voyage: 'Non, pas de voyage.', contage: 'Personne de malade.', inquiet: 'C\'est une allergie ? Je dois arrêter quelque chose ?',
   },
   K: ['debut|evol', 'lesion', 'fievre', 'ttt', 'masse', 'muqueuses', 'voyage'],
-  E: { constantes: { FC: 108, T: 39.1 }, peau: 'Éruption rouge étendue à presque tout le corps, visage gonflé. Pas de bulle ni de décollement.', nikolsky: 'Pas de décollement en frottant une peau saine.',
+  E: { constantes: { FC: 108, T: 39.1 }, peau: { img: 'dress', r: 'Éruption rouge étendue à presque tout le corps, visage gonflé. Pas de bulle ni de décollement.' }, nikolsky: 'Pas de décollement en frottant une peau saine.',
     ganglions: 'Adénopathies cervicales, axillaires et inguinales, multiples.', bouche: 'Muqueuse buccale normale.', foie: 'Foie un peu augmenté de volume, sensible.',
     nfs: 'Leucocytes 14,2 G/L · éosinophiles 2,4 G/L ↑↑ (> 1,5) · quelques lymphocytes hyperbasophiles · Hb {139|126} g/L · plaquettes 220 G/L.',
     frottis: { img: 'frottis-hypereo', r: 'Éosinophiles nombreux, quelques lymphocytes hyperbasophiles.' }, iono: 'Créatinine augmentée : atteinte rénale.' },
@@ -5475,8 +5631,8 @@ MOD('mni', {
       E: { peau: 'Éruption rouge, maculeuse, diffuse sur le tronc et les membres.' } },
   ],
   K: ['debut', 'gorge|degluti', 'fievre', 'masse', 'contage', 'ttt', 'sport'],
-  E: { constantes: { T: 38.4, FC: 96 }, bouche: 'Amygdales augmentées de volume, rouges, avec un enduit blanchâtre (angine érythémato-pultacée).',
-    ganglions: 'Adénopathies cervicales bilatérales, quelques axillaires, un peu sensibles, mobiles.', foie: 'Rate palpable, débordant d\'un travers de doigt sous le rebord costal gauche.',
+  E: { constantes: { T: 38.4, FC: 96 }, bouche: { img: 'angine-mni', r: 'Amygdales augmentées de volume, rouges, avec un enduit blanchâtre (angine érythémato-pultacée).' },
+    ganglions: { img: 'adenopathie', r: 'Adénopathies cervicales bilatérales, quelques axillaires, un peu sensibles, mobiles.' }, foie: 'Rate palpable, débordant d\'un travers de doigt sous le rebord costal gauche.',
     nfs: 'Leucocytes 13,8 G/L · lymphocytes 8,9 G/L ↑ · Hb {148|132} g/L · plaquettes 168 G/L.',
     frottis: { img: 'frottis-mni', r: 'Plus de 50 % de cellules mononucléées, dont plus de 10 % de grands lymphocytes hyperbasophiles polymorphes : syndrome mononucléosique.' },
     serologies: 'EBV : IgM anti-VCA positives, anti-EBNA négatives : primo-infection. CMV : négatif. VIH : négatif.' },
@@ -5528,7 +5684,7 @@ MOD('hodgkin', {
 });
 
 MOD('lymphome', {
-  s: 'hemato', age: [55, 80], diff: 3, titre: 'Lymphome agressif', look: { ex: 'fatigue' }, main: ['masse'],
+  s: 'hemato', age: [55, 80], diff: 3, titre: 'Lymphome agressif', look: { ex: 'fatigue', sg: ['adenopathie'] }, main: ['masse'],
   motif: 'Ganglions qui grossissent vite',
   A: {
     aeg: 'J\'ai perdu huit kilos en deux mois.', sueurs: 'Je trempe mes draps la nuit.', fievre: 'Des fièvres le soir, 38,5, depuis un mois.', prurit: 'Non.',
@@ -5539,7 +5695,7 @@ MOD('lymphome', {
     { ouv: 'J\'ai des boules dans le cou et sous le bras qui grossissent à vue d\'œil depuis un mois. Je maigris et je transpire la nuit.',
       A: { masse: 'Dans le cou à {cdf}, et sous le bras. Elles grossissent chaque semaine. Elles ne font pas mal.', dyspnee: 'Non.', dl_thorax: 'Non.' },
       K: ['masse', 'debut|evol', 'aeg', 'sueurs', 'fievre'],
-      E: { constantes: { T: 38.2 }, ganglions: 'Adénopathies cervicales {cdf} et axillaires de 3 à 5 cm, fermes, indolores, asymétriques.', foie: 'Rate palpable, débordant de 2 cm.' },
+      E: { constantes: { T: 38.2 }, ganglions: { img: 'adenopathie', r: 'Adénopathies cervicales {cdf} et axillaires de 3 à 5 cm, fermes, indolores, asymétriques.' }, foie: 'Rate palpable, débordant de 2 cm.' },
       KE: ['ganglions', 'foie|palp_abdo', 'constantes'],
       dx: ['Lymphome', 'Lymphome non hodgkinien', 'Lymphome agressif', 'Lymphome B diffus à grandes cellules', 'Lymphome B'],
       part: ['Adénopathies', 'Leucémie lymphoïde chronique', 'Métastases ganglionnaires', 'Lymphome de Hodgkin'],
@@ -5575,7 +5731,7 @@ MOD('myelome', {
       E: { rachis: 'Douleur à la percussion des épineuses dorsales ; raideur.', aspect: 'Pâleur.', peau: 'Pâleur cutanéo-muqueuse.',
         nfs: 'Hb 92 g/L ↓ · VGM 92 fL (normocytaire) · leucocytes 5,1 G/L · plaquettes 168 G/L.', retic: 'Réticulocytes 28 G/L (arégénérative).',
         frottis: { img: 'frottis-rouleaux', r: 'Globules rouges empilés en rouleaux : très évocateur d\'une immunoglobuline monoclonale.' },
-        epp: 'Pic monoclonal de 42 g/L dans les gammaglobulines.', iono: 'Calcémie 2,5 mmol/L (normale) · créatinine normale.', myelogramme: 'Plasmocytes 28 % (> 10 %), dystrophiques.' },
+        epp: { img: 'epp-pic', r: 'Pic monoclonal de 42 g/L dans les gammaglobulines.' }, radio_os: { img: 'radio-myelome', r: 'Radios du crâne et des os longs : ostéolyses « à l\'emporte-pièce », bien délimitées. Rachis d\'aspect ostéoporotique.' }, iono: 'Calcémie 2,5 mmol/L (normale) · créatinine normale.', myelogramme: { img: 'myelo-plasmo', r: 'Plasmocytes 28 % (> 10 %), dystrophiques.' } },
       KE: ['rachis', 'nfs', 'epp', 'iono'],
       dx: ['Myélome multiple', 'Myélome', 'Myélome multiple symptomatique'], part: ['Gammapathie monoclonale', 'Métastases osseuses', 'Plasmocytome', 'Tassement vertébral'],
       o: { avis: 1, urgence: 0.4, domicile: 0 } },
@@ -5923,6 +6079,167 @@ MOD('civd', {
   ind: 'Elle saigne de partout, ses plaquettes et son fibrinogène s\'effondrent, ses temps de coagulation s\'allongent : quel mécanisme consomme tout ça ?',
 });
 
+/* ---------- libre-vie.js ---------- */
+/* ============ libre-vie.js — des patients qui ressemblent à des gens ============
+   Chaque patient a un tempérament (bavard, laconique, anxieux, jovial, pressé, méfiant… et, rarement, désagréable),
+   parfois une idée toute faite, et ne comprend pas forcément ton jargon. Ce qu'il dit en plus est du « bruit » de vraie
+   consultation : ça ne change jamais les faits cliniques, et l'observation ne garde que les réponses utiles. */
+const TEMPERAMENTS = [
+  ['neutre', 33], ['bavard', 14], ['laconique', 12], ['anxieux', 14], ['jovial', 10], ['presse', 7], ['mefiant', 6], ['difficile', 4],
+];
+const SOIGNANT = /infirmi|aide-soignant|pharmacien|kin[ée]sith|ambulanci|secr[ée]taire m[ée]dical|m[ée]decin|sage-femme/i;
+
+function genVie(P) {
+  const rnd = seeded(hashStr(P.seed + ':vie'));
+  let pool = TEMPERAMENTS;
+  if (P.u) pool = pool.filter(([t]) => ['neutre', 'anxieux', 'laconique', 'difficile'].includes(t));
+  if (P.age < 18) pool = pool.filter(([t]) => t !== 'difficile');
+  const tot = pool.reduce((a, [, w]) => a + w, 0);
+  let x = rnd() * tot, temp = 'neutre';
+  for (const [t, w] of pool) { if ((x -= w) < 0) { temp = t; break; } }
+  const croy = rnd() < 0.32 ? Math.floor(rnd() * CROYANCES.length) : -1;
+  const soignant = SOIGNANT.test(P.job);
+  if (temp === 'difficile' && !['douleur', 'angoisse'].includes(P.look.ex)) P.look = Object.assign({}, P.look, { ex: 'irrite' });
+  return { temp, croy, soignant, rnd };
+}
+
+/* Bouts de conversation, sans contenu médical (ils ne doivent jamais contredire le tableau) */
+const DIGRESSIONS = [
+  'Remarquez, avec le temps qu\'il fait, tout le monde est malade en ce moment.',
+  'Ma belle-sœur dit que je m\'écoute trop. Elle, elle ne va jamais chez le médecin.',
+  'Pardon, je parle beaucoup quand je suis stressé{e}.',
+  'J\'ai failli ne pas trouver le parking, d\'ailleurs. C\'est un vrai labyrinthe, votre hôpital.',
+  'Mon chat m\'attend à la maison, il doit se demander où je suis passé{e}.',
+  'Vous savez, j\'ai regardé une émission là-dessus l\'autre soir… enfin, je ne sais plus trop ce qu\'ils disaient.',
+  'Excusez-moi, je m\'égare. Vous me demandiez quoi, déjà ? Ah oui.',
+  'Mon petit-fils veut faire médecine, lui aussi. Il va me poser plein de questions, ce soir.',
+];
+const ANXIEUX = ['C\'est grave, docteur ?', '(Se frotte les mains.) Vous pensez que c\'est quelque chose de méchant ?', 'Je préfère que vous me disiez la vérité, hein.', '(Regarde la porte, puis vous.) Pardon, je suis un peu à cran.'];
+const JOVIAL = ['Bon, au moins je fais vivre l\'hôpital !', 'Je vous préviens, je suis {douillet|douillette}.', '(Sourit.) Ma femme dit que je suis increvable. Enfin… on va voir.|(Sourit.) Mon mari dit que je suis increvable. Enfin… on va voir.', 'Ça me fait une sortie, remarquez.'];
+const PRESSE = ['Ça va être encore long ? J\'ai quelqu\'un qui m\'attend.', '(Regarde son téléphone.) Pardon, je surveille l\'heure.', 'On peut faire vite ? Je dois repartir travailler.'];
+const HESITE = ['Euh… ', 'Alors… ', 'Hmm… ', 'Attendez… '];
+const DIFFICILE = ['(Soupire bruyamment.) ', 'Je l\'ai déjà dit à l\'infirmière… ', 'Encore des questions ? ', '(Sèchement.) '];
+const DIFFICILE_ENTREE = [
+  'Enfin ! Trois heures sur une chaise en plastique. Vous êtes l\'interne, c\'est ça ? J\'aurais préféré un vrai médecin.',
+  '(Sans vous regarder.) Bon. On peut se dépêcher ? Personne ne m\'a rien dit depuis que je suis arrivé{e}.',
+  'C\'est pas trop tôt. Vous savez depuis combien de temps j\'attends, là ?',
+];
+const CROYANCES = [
+  'Ma voisine m\'a dit que c\'était sûrement le stress. Moi, je n\'y crois pas trop.',
+  'J\'ai regardé sur internet hier soir… j\'ai lu des choses qui m\'ont fait peur.',
+  'Chez nous, on n\'embête pas le médecin pour rien. Alors j\'ai attendu.',
+  'Je n\'aime pas trop les médicaments, je préfère quand c\'est naturel.',
+  'C\'est ma famille qui a insisté pour que je vienne. Moi, j\'aurais attendu que ça passe.',
+  'Un ami m\'a dit qu\'il fallait surtout boire beaucoup d\'eau, alors j\'ai bu des litres.',
+];
+
+/* Habille la réponse brute avec la façon de parler du patient (affichage seulement) */
+function voix(P, id, a, n) {
+  const V = P.vie;
+  if (!V || /^\(/.test(a) && a.length < 50) return a;
+  const h = hashStr(P.seed + ':' + id);
+  const pick = (arr) => fillP(arr[h % arr.length].split('|')[P.F ? arr[h % arr.length].split('|').length - 1 : 0], P);
+  let out = a;
+  if (L && L.hostile) out = pick(DIFFICILE) + out;
+  else if ((V.temp === 'anxieux' || P.age >= 78) && h % 3 === 0 && !/^\(/.test(out)) out = pick(HESITE) + lowerFirst(out);
+  if (V.croy >= 0 && (id === 'attentes' || id === 'inquiet')) out += ' ' + fillP(CROYANCES[V.croy], P);
+  else if (V.temp === 'bavard' && h % 3 === 0) out += ' ' + pick(DIGRESSIONS);
+  else if (V.temp === 'anxieux' && h % 4 === 1) out += ' ' + pick(ANXIEUX);
+  else if (V.temp === 'jovial' && h % 4 === 2 && !P.u) out += ' ' + pick(JOVIAL);
+  else if (V.temp === 'presse' && (n === 2 || n === 6)) out += ' ' + pick(PRESSE);
+  else if (V.temp === 'laconique' && out.length > 70 && h % 2 === 0) out = '(Après un temps.) ' + out;
+  return out;
+}
+
+/* Le jargon : un patient non soignant ne sait pas ce qu'est une « dyspnée » */
+const JARGON = [
+  ['dyspnee', 'une dyspnée', 'essoufflement'], ['asthenie', 'une asthénie', 'fatigue'], ['hematurie', 'une hématurie', 'du sang dans les urines'],
+  ['melena', 'un méléna', 'des selles noires'], ['rectorragie', 'une rectorragie', 'du sang rouge dans les selles'], ['hematemese', 'une hématémèse', 'vomir du sang'],
+  ['hemoptysie', 'une hémoptysie', 'cracher du sang'], ['prurit', 'un prurit', 'des démangeaisons'], ['ictere', 'un ictère', 'une jaunisse, la peau jaune'],
+  ['cephalee', 'des céphalées', 'des maux de tête'], ['epistaxis', 'une épistaxis', 'des saignements de nez'], ['paresthesie', 'des paresthésies', 'des fourmillements'],
+  ['dysurie', 'une dysurie', 'des brûlures en urinant'], ['pollakiurie', 'une pollakiurie', 'uriner souvent'], ['anorexie', 'une anorexie', 'une perte d\'appétit'],
+  ['polydipsie', 'une polydipsie', 'avoir très soif'], ['polyurie', 'une polyurie', 'uriner beaucoup'], ['dysphagie', 'une dysphagie', 'avoir du mal à avaler'],
+  ['odynophagie', 'une odynophagie', 'avoir mal en avalant'], ['arthralgie', 'des arthralgies', 'des douleurs des articulations'], ['myalgie', 'des myalgies', 'des douleurs dans les muscles'],
+  ['pyrosis', 'un pyrosis', 'des brûlures qui remontent'], ['orthopnee', 'une orthopnée', 'être essoufflé allongé'], ['lipothymie', 'une lipothymie', 'un malaise'],
+  ['adenopathie', 'des adénopathies', 'des ganglions'], ['diplopie', 'une diplopie', 'voir double'], ['acouphene', 'des acouphènes', 'des sifflements dans les oreilles'],
+  ['hypoacousie', 'une hypoacousie', 'entendre moins bien'], ['otorrhee', 'une otorrhée', 'un écoulement de l\'oreille'], ['otalgie', 'une otalgie', 'avoir mal à l\'oreille'],
+  ['metrorragie', 'des métrorragies', 'des saignements en dehors des règles'], ['menorragie', 'des ménorragies', 'des règles très abondantes'], ['meteorisme', 'un météorisme', 'le ventre gonflé'],
+  ['tenesme', 'un ténesme', 'une envie d\'aller à la selle qui ne passe pas'], ['epreinte', 'des épreintes', 'des crampes avant d\'aller à la selle'], ['hemarthrose', 'une hémarthrose', 'du sang dans l\'articulation'],
+  ['ecchymose', 'des ecchymoses', 'des bleus'], ['gingivorragie', 'des gingivorragies', 'les gencives qui saignent'], ['purpura', 'du purpura', 'des petites taches rouges'],
+];
+function jargonDe(nt) {
+  for (const [rad, mot, simple] of JARGON) if (new RegExp(`\\s${rad}s?\\s`).test(nt)) return { rad, mot, simple };
+  return null;
+}
+/* Le patient demande ce que veut dire le mot (au plus deux fois par consultation, pas pour un soignant) */
+function libJargon(text, nt) {
+  const P = L.P, j = jargonDe(nt);
+  if (!j || !P.vie || P.vie.soignant || L.jargon[j.rad] || Object.keys(L.jargon).length >= 2) return false;
+  L.jargon[j.rad] = 1;
+  if (hashStr(P.seed + j.rad) % 100 >= (P.age >= 65 ? 90 : 65)) return false;
+  libLog({ w: 'dr', t: text });
+  const a = fillP(['Euh… ' + j.mot + ', c\'est quoi ?', 'Pardon, je ne connais pas ce mot-là. ' + j.mot.replace(/^./, (c) => c.toUpperCase()) + ', ça veut dire quoi ?', '(Fronce les sourcils.) ' + j.mot.replace(/^./, (c) => c.toUpperCase()) + ' ? Je ne suis pas médecin, moi.'][hashStr(j.rad) % 3], P);
+  libLog({ w: 'pt', t: a }); say(a, pnameL());
+  libNote(`Avec des mots simples : « ${j.mot.replace(/^(une|un|des|du) /, '')} » → « ${j.simple} ».`);
+  return true;
+}
+
+/* Patient désagréable : l'empathie ou la reformulation le désamorce */
+const EMPATHIE_RE = /\s(je comprends|je vous comprends|desole|desolee|excusez moi pour|pardon pour l attente|navre|navree|merci de votre patience|merci pour votre patience|je suis la pour vous|je vous ecoute|ca a du etre long|l attente a ete longue)\s/;
+function libApaise(par) {
+  if (!L.hostile) return false;
+  L.hostile = false; L.apaise = par;
+  const a = fillP(['({Il} souffle.) …Bon. Excusez-moi. J\'ai mal, je suis fatigué{e}, et personne ne me disait rien.', '(Se radoucit.) Oui… Pardon de m\'être énervé{e}. Allez-y, je vous écoute.'][hashStr(L.P.seed) % 2], L.P);
+  libLog({ w: 'pt', t: a }); say(a, pnameL());
+  toast('Le patient s\'apaise : bien joué, tu ne l\'as pas pris pour toi.', 'ok');
+  return true;
+}
+
+/* ---------- pwa.js ---------- */
+/* ============ pwa.js — Netter en appli (version GitHub seulement) ============
+   Le service worker garde l'appli hors ligne et la met à jour toute seule ; le bouton « Installer » met l'icône
+   sur l'écran d'accueil. Dans la version privée (artifact), rien de tout ça ne tourne. */
+const Pwa = {
+  prompt: null,
+  enCours: () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } },
+  ios: () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
+  dispo: () => BUILD === 'public' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && /^https:$|^http:$/.test(location.protocol) && window.top === window.self,
+  init() {
+    if (!this.dispo()) return;
+    try {
+      navigator.serviceWorker.register('sw.js').then((reg) => {
+        reg.addEventListener('updatefound', () => {
+          const w = reg.installing;
+          if (!w || !navigator.serviceWorker.controller) return;
+          w.addEventListener('statechange', () => { if (w.state === 'activated') toast('Netter vient de se mettre à jour.', 'ok'); });
+        });
+      }).catch(() => {});
+    } catch (e) { /* pas de service worker ici : l'appli marche quand même */ }
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.prompt = e; document.body.classList.add('installable'); });
+    window.addEventListener('appinstalled', () => { this.prompt = null; document.body.classList.remove('installable'); toast('Netter est installé : retrouve-le sur ton écran d\'accueil.', 'ok'); });
+  },
+  installer() {
+    if (!this.prompt) return Promise.resolve(false);
+    const p = this.prompt; this.prompt = null; document.body.classList.remove('installable');
+    p.prompt();
+    return p.userChoice.then((c) => c && c.outcome === 'accepted').catch(() => false);
+  },
+  /* La ligne « Appli » des réglages */
+  ligne() {
+    if (BUILD !== 'public') return '';
+    let droite;
+    if (this.enCours()) droite = `<span class="fine">${ico('check')} Installée</span>`;
+    else if (this.prompt) droite = `<button class="btn" id="pwa-inst">Installer Netter</button>`;
+    else if (this.ios()) droite = `<p class="fine">Dans Safari : bouton Partager, puis « Sur l'écran d'accueil ».</p>`;
+    else droite = `<p class="fine">Dans Chrome : menu ⋮, puis « Installer l'application ».</p>`;
+    return `<div class="setrow"><span>Appli</span>${droite}</div>`;
+  },
+  lier(apres) {
+    const b = document.getElementById('pwa-inst');
+    if (b) b.onclick = () => this.installer().then(apres);
+  },
+};
+
 /* ---------- engine.js ---------- */
 /* ============ engine.js — boucle de jeu : gardes, consultations, carnet, flash ============ */
 const App = { el: null };
@@ -5994,6 +6311,7 @@ function boot() {
   Save.load();
   App.el = $('#app');
   document.addEventListener('pointerdown', () => Sfx.init(), { once: true });
+  Pwa.init();
   if (!S().nom) screenBadge(true); else screenTitle();
 }
 
@@ -6043,11 +6361,13 @@ function screenTitle() {
         <button class="tagbtn" data-go="carnet">${ico('livre')}<span>Carnet de l'externe</span></button>
         <button class="tagbtn" data-go="quiz">${ico('eclair')}<span>Le Flash du Patron</span></button>
         <button class="tagbtn" data-go="reglages">${ico('roue')}<span>Réglages</span></button>
+        ${BUILD === 'public' && !Pwa.enCours() ? `<button class="tagbtn instbtn" id="inst">${ico('check')}<span>Installer l'appli<small>sur ton écran d'accueil, marche hors ligne</small></span></button>` : ''}
       </nav>
       <p class="foot">${MODELES.length} maladies en garde sans fin · ${CASES.length} patients guidés · ${QUIZ.length} questions flash · contenu tiré de tes ronéos UE5 et UE23</p>
     </div></div>`, 'scr-title');
   bind('[data-go]', (b) => { Sfx.play('paper'); ({ libre: screenLibre, gardes: screenGardes, carnet: screenCarnet, quiz: screenQuiz, reglages: screenReglages })[b.dataset.go](); });
   $('#badge').onclick = () => screenBadge(false);
+  if ($('#inst')) $('#inst').onclick = () => { if (Pwa.prompt) Pwa.installer().then(screenTitle); else screenReglages(); };
   tickClock();
 }
 function tickClock() {
@@ -6383,11 +6703,20 @@ function doExam(i) {
       } else done(1);
   }
 }
-function imgFor(k) {
-  if (/^frottis-/.test(k)) return frottisSVG(k.slice(8));
-  if (k === 'petechies') return petechiesSVG();
-  return { purpura: purpuraSVG(false), zona: zonaSVG(), lyell: lyellSVG(), 'tympan-chol': tympanSVG('chol'), 'tympan-norm': tympanSVG('normal') }[k] || '';
+function dessinFor(k, side) {
+  if (/^frottis-/.test(k)) return FROTTIS.includes(k.slice(8)) ? frottisSVG(k.slice(8)) : '';
+  switch (k) {
+    case 'petechies': return petechiesSVG();
+    case 'purpura': return purpuraSVG(false);
+    case 'zona': return zonaSVG(side || 'D');
+    case 'lyell': return lyellSVG();
+    case 'tympan-chol': return tympanSVG('chol');
+    case 'tympan-norm': return tympanSVG('normal');
+    default: return '';
+  }
 }
+/* La vraie image si on l'a (photos.js), sinon le dessin à l'encre */
+function imgFor(k, side) { return figureHTML(k, dessinFor(k, side)); }
 
 /* ---------- La note sémiologique (« comment tu l'écris ? ») ---------- */
 function openNote(key, note, sec, context, examLine, after) {
@@ -6985,11 +7314,13 @@ function screenReglages() {
       <div class="setrow col"><span>Sauvegarde</span><p class="fine">Ta progression reste dans ce navigateur. Pour la transférer (par exemple vers la version GitHub), copie ce code puis colle-le de l'autre côté.</p>
         <textarea id="code" rows="3" readonly></textarea><div class="mrow"><button class="btn ghost" id="copy">Copier le code</button></div>
         <textarea id="imp" rows="2" placeholder="Colle ici un code de sauvegarde"></textarea><div class="mrow"><button class="btn ghost" id="doimp">Importer</button></div></div>
+      ${Pwa.ligne()}
       <div class="setrow"><span>Tout effacer</span><button class="btn ghost danger" id="reset">Réinitialiser</button></div>
-      <p class="fine">Netter · bêta · contenu tiré des ronéos UE5 Sémiologie et UE23 Tissu sanguin (Tutorat des Étudiants Carabins Sudistes, Lyon Sud, 2026-27). Les « Rang A » et « Rang B » sont ceux écrits dans les ronéos ; « +++ » = le prof a insisté.</p>
+      <p class="fine">Netter · bêta · contenu tiré des ronéos UE5 Sémiologie et UE23 Tissu sanguin (Tutorat des Étudiants Carabins Sudistes, Lyon Sud, 2026-27). Les « Rang A » et « Rang B » sont ceux écrits dans les ronéos ; « +++ » = le prof a insisté.${BUILD === 'public' ? ' Photos : Wikimedia Commons, sous licences libres (auteur et lien sous chaque image).' : ' Photos : images des ronéos du Tutorat (© TUTECS), pour ton usage perso.'}</p>
     </div>`, 'scr-settings');
   $('#back').onclick = screenTitle;
   $('#badge').onclick = () => screenBadge(false);
+  Pwa.lier(screenReglages);
   $('#son').onclick = () => { r.son = !r.son; Save.write(); screenReglages(); };
   bind('[data-v]', (b) => { r.vitesse = +b.dataset.v; Save.write(); screenReglages(); });
   try { $('#code').value = btoa(unescape(encodeURIComponent(JSON.stringify(S())))); } catch (e) { $('#code').value = ''; }
@@ -7125,6 +7456,7 @@ function genPatient(seed, nuit, hist, force) {
   P.main.forEach((id) => { if (P.A[id] == null) P.A[id] = /^oui\b/i.test(desc) ? desc : 'Oui. ' + desc; });
   if (!P.A.douleur && (P.A.dl_siege || P.A.dl_type)) P.A.douleur = 'Oui. ' + (P.A.dl_siege || P.A.dl_type);
   P.constantes = constantesTxt(P.E.constantes, seeded(seed + 7));
+  P.vie = genVie(P);
   return P;
 }
 
@@ -7202,6 +7534,7 @@ function libStartPatient() {
     prep: { sha: false, cons: false }, prepAvant: { sha: false, cons: false }, examine: false,
     obs: { hdm: [], atcd: [], ttt: [], vie: [], att: [], exam: [] }, open: {},
     dx: '', orient: null, urgPress: null, urgAt: null, recours: false, pnotes: [], inqFound: false, comm: {}, misses: 0,
+    jargon: {}, hostile: false, hostileInit: false, nRep: 0,
   };
   renderLibre();
   setTimeout(() => { const w = $('.pwrap'); if (w) w.classList.add('in'); }, 60);
@@ -7391,16 +7724,22 @@ function libAccueil(text) {
   }
   L.phase = 'interro';
   const bad = (!A.salut && !A.presente) || A.tutoie || A.familier;
-  L.trust = bad ? 0 : 1;
+  L.trust = bad || P.vie.temp === 'mefiant' ? 0 : 1;
+  if (P.vie.temp === 'difficile') { L.hostile = true; L.hostileInit = true; }
   const ok = (b) => (b ? '✓' : '✗');
   toast(`Accueil · bonjour ${ok(A.salut)} · son nom ${ok(A.nom)} · te présenter ${ok(A.presente)} · question ouverte ${ok(A.ouverte)}`, A.salut && A.presente && A.ouverte && !bad ? 'ok' : 'ko');
   if (A.tutoie) libNote('On vouvoie le patient (sauf enfant ou ado).');
   else if (A.familier) libNote('« Salut » ? On dit bonjour, Monsieur ou Madame.');
   Sfx.play(bad ? 'ko' : 'ok');
-  const ouv = fillP(P.ouv, P);
+  let ouv = fillP(P.ouv, P);
   L.asked.motif = 1;
+  if (L.hostile) {
+    ouv = fillP(DIFFICILE_ENTREE[hashStr(P.seed + 'e') % DIFFICILE_ENTREE.length], P) + ' ' + ouv;
+    if (!S().libre.hostileVu) { S().libre.hostileVu = true; setTimeout(() => toast('Patient désagréable : ne le prends pas pour toi. Une phrase d\'empathie ou une reformulation peut tout changer.', 'patron'), 900); }
+  }
   libLog({ w: 'pt', t: ouv }); say(ouv, pnameL());
   if (bad) libLog({ w: 'sys', t: fillP('({Il} semble sur ses gardes.)', P) });
+  else if (P.vie.temp === 'mefiant') libLog({ w: 'sys', t: fillP('({Il} croise les bras, sur la réserve.)', P) });
   libDraw();
   if (parsed.id && parsed.id !== 'motif' && !parsed.alt && !bad) setTimeout(() => { if (L && L.phase === 'interro') libAsk(parsed.id); }, 400);
 }
@@ -7431,6 +7770,15 @@ function libQuestion(text) {
   }
   if (NLP.tutoie(text) && !L.tutNoted) { L.tutNoted = true; L.tutoieInterro = true; libNote('On vouvoie le patient (sauf enfant ou ado).'); }
   const r = NLP.parse(text, libHas);
+  // Patient désagréable : une phrase d'empathie tapée l'apaise (puis on répond à la question s'il y en a une)
+  const emp = EMPATHIE_RE.test(nt), question = /\?/.test(text);
+  if (L.hostile && emp) {
+    libLog({ w: 'dr', t: text }); L.tI = Math.max(0, L.tI - 1); libApaise('texte'); libTimers();
+    if (question && r.id && !r.alt) setTimeout(() => { if (L && L.phase === 'interro') libAsk(r.id); }, 500);
+    return;
+  }
+  if (libJargon(text, nt)) return;
+  if (emp && (!r.id || !question)) { libComm('empathie', text); return; }
   if (!r.id) {
     libLog({ w: 'dr', t: text });
     const a = fillP(PARDON[L.misses % PARDON.length], P);
@@ -7446,7 +7794,7 @@ function libQuestion(text) {
 
 function libAsk(id) {
   const P = L.P, it = INT[id];
-  if (L.asked[id]) { const a = libAnswer(id); libLog({ w: 'pt', t: a }); say(a, pnameL()); return; }
+  if (L.asked[id]) { const a = (L.hostile ? 'Je vous l\'ai déjà dit ! ' : '') + libAnswer(id); libLog({ w: 'pt', t: a }); say(a, pnameL()); return; }
   if (L.tI <= 0) {
     libLog({ w: 'sys', t: 'Plus de temps pour l\'interrogatoire : examine, ou conclus.' });
     toast('Plus de temps pour l\'interrogatoire.', 'ko');
@@ -7464,18 +7812,25 @@ function libAsk(id) {
   const a = libAnswer(id);
   if (id === 'inquiet' || id === 'attentes') L.inqFound = true;
   (L.obs[it.sec] || L.obs.hdm).push({ q: it.q, a });
-  libLog({ w: 'pt', t: a }); say(a, pnameL());
+  const dit = voix(P, id, a, ++L.nRep);
+  libLog({ w: 'pt', t: dit }); say(dit, pnameL());
   libTimers(); libAskState();
   if (L.tI === 0) { libLog({ w: 'sys', t: 'Temps d\'interrogatoire écoulé.' }); toast('Temps d\'interrogatoire écoulé : examine, puis conclus.', 'patron'); }
 }
 
-function libComm(id) {
+function libComm(id, texte) {
   if (!L || L.busy || L.phase !== 'interro') return;
   if (L.tI <= 0) { toast('Plus de temps pour l\'interrogatoire.', 'ko'); return; }
   L.tI--; Sfx.play('tick');
   L.comm[id] = (L.comm[id] || 0) + 1;
   const P = L.P, c = COMM.find((x) => x.id === id);
-  libLog({ w: 'dr', t: { silence: '(Tu laisses un silence.)', empathie: '« Je comprends que ce soit difficile pour vous. »', reformuler: '(Tu reformules ce que le patient vient de dire.)' }[id] });
+  libLog({ w: 'dr', t: texte || { silence: '(Tu laisses un silence.)', empathie: '« Je comprends que ce soit difficile pour vous. »', reformuler: '(Tu reformules ce que le patient vient de dire.)' }[id] });
+  if (L.hostile) {
+    if (id !== 'silence' && libApaise(id)) { if (L.trust === 0) L.trust = 1; libTimers(); libAskState(); return; }
+    const a = fillP('({Il} continue sur sa lancée.) Et personne ne m\'a proposé ne serait-ce qu\'un verre d\'eau !', P);
+    libLog({ w: 'pt', t: a }); say(a, pnameL()); libTimers(); libAskState();
+    return;
+  }
   let a;
   if (id === 'silence' && !L.inqFound && P.A.inquiet) {
     L.inqFound = true; L.asked.inquiet = 1; a = libAnswer('inquiet');
@@ -7540,12 +7895,13 @@ function libGeste(id) {
   if (id === 'palp_abdo') return libPalp(v, res);
   if (id === 'ausc_cardio') return libAusc(v, res);
   const o = v && typeof v === 'object' ? v : null;
-  const na = bioNA(P, id);
-  const txt = na ? BIO_NA : fillP(o ? o.r : v != null ? v : NORMAL[id] || 'Rien de particulier.', P);
-  if (!na && (id === 'otoscopie' || id === 'frottis' || (o && o.img))) {
-    const img = (o && o.img) || (id === 'frottis' ? 'frottis-normal' : 'tympan-norm');
+  const na = naTxt(P, id);
+  const txt = na || fillP(o ? o.r : v != null ? v : NORMAL[id] || 'Rien de particulier.', P);
+  const DEF_IMG = { frottis: 'frottis-normal', otoscopie: 'tympan-norm', epp: 'epp-normal' };
+  const img = !na && ((o && o.img) || (v == null ? DEF_IMG[id] : null));
+  const fig = img ? imgFor(img, P.D ? 'D' : 'G') : '';
+  if (fig) {
     say(txt, 'Examen');
-    const fig = img === 'zona' ? zonaSVG(P.D ? 'D' : 'G') : imgFor(img);
     const m = modal(`<div class="mtitle">${esc(titre)}</div><div class="figbox">${fig}</div><p class="finding">${esc(txt)}</p><div class="mrow"><button class="btn" data-a="ok">Noter</button></div>`, { cls: 'wide' });
     m.querySelector('[data-a=ok]').onclick = () => { m.close(); res(txt); };
     return;
@@ -7752,6 +8108,7 @@ function libScore() {
   if (L.examine) { rel += (L.prepAvant.sha ? 2 : 0) + (L.prepAvant.cons ? 2 : 0); relMax += 4; }
   rel += L.inqFound ? 3 : 0; relMax += 3;
   rel += L.tutoieInterro ? 0 : 2; relMax += 2;
+  if (L.hostileInit) { relMax += 2; if (!L.hostile) rel += 2; }
   const relS = (15 * rel) / relMax;
   const missK = P.K.filter((k) => !k.split('|').some((id) => L.asked[id]));
   const intS = (35 * (P.K.length - missK.length)) / Math.max(1, P.K.length);
@@ -7766,6 +8123,7 @@ function libScore() {
   const oriS = 10 * (P.o[L.orient] || 0);
   let pct = relS + intS + exaS + dxv.pts + oriS;
   const notes = [];
+  if (L.hostileInit) notes.push(L.hostile ? 'Patient désagréable resté hostile : une phrase d\'empathie (« je comprends que l\'attente ait été longue ») l\'aurait apaisé.' : 'Patient désagréable apaisé par ton empathie.');
   if (L.recours) { pct -= 5; notes.push('Tu as appelé le Patron (−5).'); }
   let faute = null;
   const at = L.urgPress != null ? L.urgPress : L.urgAt;
@@ -7872,7 +8230,7 @@ function libDebrief(R) {
 function libAnswerFor(P, id) { const keep = L; L = { P }; const a = libAnswer(id); L = keep; return a; }
 function examTxtFor(P, id) {
   if (id === 'constantes') return P.constantes;
-  if (bioNA(P, id)) return BIO_NA;
+  const na = naTxt(P, id); if (na) return na;
   const v = P.E[id];
   return fillP(v && typeof v === 'object' ? v.r : v != null ? v : NORMAL[id], P);
 }

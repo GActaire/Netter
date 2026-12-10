@@ -3,12 +3,12 @@
 **Jeu de révision de sémiologie et d'hématologie** — démo bêta.
 Tu es médecin de garde au Pavillon N. Des patients franchissent ta porte : tu les accueilles, tu les interroges, tu les examines, puis tu tamponnes ta conclusion. Le Patron lit tout, et il note de A à E.
 
-> Direction artistique inspirée des jeux de paperasse façon *Death and Taxes* : bureau encré, fiches papier, tampons, journal du soir.
+> Direction artistique : bureau encré et paperasse façon *Death and Taxes*, ambiance de lampe un peu inquiétante à la manière des jeux d'énigmes « rétro » (aucun personnage ni élément repris : tout est dessiné pour Netter).
 
 ## Jouer
 
 - **En ligne** : une fois GitHub Pages activé (voir plus bas), le jeu est à l'adresse `https://<ton-compte>.github.io/Netter/`.
-- **Hors ligne** : télécharge `index.html` et ouvre-le dans un navigateur. Tout tient dans ce seul fichier (seules les polices viennent de Google Fonts).
+- **En appli** : sur cette page, bouton **Installer l'appli** (Android, ordinateur avec Chrome ou Edge) ; sur iPhone, Safari → Partager → **Sur l'écran d'accueil**. L'icône (crâne et stéthoscope) arrive sur l'écran d'accueil, l'appli marche hors ligne et se met à jour toute seule à chaque nouvelle version poussée sur GitHub.
 
 La progression (XP, fiches, stats, quiz) est enregistrée dans le navigateur. Pour la transférer d'un appareil à l'autre : **Réglages → Copier le code**, puis **Importer** de l'autre côté.
 
@@ -18,6 +18,20 @@ La progression (XP, fiches, stats, quiz) est enregistrée dans le navigateur. Po
 - **22 patients guidés** répartis sur 9 services : sémiologie générale (tutoriel), pneumo, cardio, neuro, rhumato, derma, HGE, chirurgie digestive, ORL. Questions à choisir : c'est le mode pour apprendre.
 - **383 questions flash** (« Le Flash du Patron ») avec répétition espacée : ce que tu rates revient plus souvent. 175 d'entre elles portent sur l'hématologie (UE23).
 - Un **carnet** : une fiche de cours débloquée par patient soigné, l'onglet « Rangs A, B, +++ », les règles du Patron, tes stats.
+
+### Des patients vivants
+
+- **On voit les signes** : ictère (peau et conjonctives jaunes), pâleur, cyanose, sueurs, ptosis, paralysie faciale, visage bouffi, tophus… Les patients clignent des yeux, regardent ailleurs, respirent vite quand ils tirent.
+- **Chacun a son caractère** : bavard, laconique, anxieux, jovial, pressé, méfiant (il faut gagner sa confiance), et de temps en temps (rarement) un patient franchement désagréable : une phrase d'empathie ou une reformulation l'apaise, et ça compte dans la note de relation.
+- **Le jargon ne passe pas** : demande une « dyspnée » à un patient qui n'est pas soignant, il te demandera ce que ça veut dire. Le Patron te souffle le mot simple.
+- Certains arrivent avec leurs idées toutes faites (internet, la voisine, « pas de médicaments »). Rien de tout ça ne change le diagnostic : l'observation ne garde que les réponses utiles.
+
+### Les vraies images
+
+Frottis, myélogramme, électrophorèse, radios et lésions de peau s'affichent en **photo** quand on en a une ; sinon, le dessin à l'encre.
+
+- **Version publique (ce dépôt)** : uniquement des images **sous licence libre de Wikimedia Commons** (auteur et lien vers la page du fichier sous chaque image), gardées hors ligne après la première vue.
+- **Version privée** (`node build.mjs --prive`) : les images des ronéos du Tutorat. Elles sont © TUTECS : elles ne sont **jamais** mises dans ce dépôt public.
 
 ### L'hématologie (UE23)
 
@@ -68,6 +82,10 @@ src/
   styles.css            direction artistique
   js/util.js            sauvegarde, sons, petits outils
   js/art.js             dessins (portraits, thorax, abdomen, peau, tympan, frottis sanguins, tampons)
+  js/photos.js          les vraies images (Wikimedia Commons ; ronéos dans la version privée)
+  js/libre-vie.js       caractère des patients, jargon, patient désagréable
+  js/pwa.js             l'appli installable (service worker, bouton Installer)
+  sw.template.js        service worker (hors ligne, mises à jour)
   js/data-base.js       services, règles du Patron, rangs, objectifs
   js/data-cas-*.js      les patients
   js/data-quiz.js       les questions flash (sémiologie)
@@ -81,7 +99,7 @@ build.mjs               assemble tout dans index.html
 tools/check.mjs         vérifie le format des données
 ```
 
-Après une modification : `node build.mjs` (Node 18 ou plus). Le script vérifie les données et refuse de construire si un patient est mal formé.
+Après une modification : `node build.mjs` (Node 18 ou plus) reconstruit `index.html` et `sw.js` (la version du service worker change, donc les appli installées se mettent à jour). Le script vérifie les données et refuse de construire si un patient est mal formé.
 
 ### Format d'un patient (résumé)
 
