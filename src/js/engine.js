@@ -35,6 +35,7 @@ function modal(html, opt = {}) {
 function toast(txt, kind = '') {
   let box = $('#toasts');
   if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
+  while (box.children.length >= 2) box.firstChild.remove();
   const t = document.createElement('div');
   t.className = 'toast ' + kind; t.textContent = txt; box.appendChild(t);
   setTimeout(() => t.classList.add('out'), 2300); setTimeout(() => t.remove(), 2800);
@@ -111,14 +112,15 @@ function screenTitle() {
       <div class="plate"><h1>Netter</h1><p>Sémiologie · bêta</p></div>
       <button class="idbadge" id="badge" aria-label="Modifier le badge"><b>${esc(dr())}</b><span>${esc(RANGS[rang].t)}</span><i>${S().xp} XP</i></button>
       <nav class="mainnav">
-        <button class="tagbtn primary" data-go="gardes">${ico('porte')}<span>Prendre ma garde</span></button>
+        <button class="tagbtn primary" data-go="libre">${ico('sonnette')}<span>Garde sans fin${S().libre.run ? `<small>reprendre · nuit ${S().libre.run.nuit}</small>` : '<small>tu tapes tes questions</small>'}</span></button>
+        <button class="tagbtn" data-go="gardes">${ico('porte')}<span>Gardes guidées<small>pour apprendre, pas à pas</small></span></button>
         <button class="tagbtn" data-go="carnet">${ico('livre')}<span>Carnet de l'externe</span></button>
         <button class="tagbtn" data-go="quiz">${ico('eclair')}<span>Le Flash du Patron</span></button>
         <button class="tagbtn" data-go="reglages">${ico('roue')}<span>Réglages</span></button>
       </nav>
-      <p class="foot">${CASES.length} patients · ${QUIZ.length} questions flash · contenu tiré de tes ronéos UE5</p>
+      <p class="foot">${MODELES.length} maladies en garde sans fin · ${CASES.length} patients guidés · ${QUIZ.length} questions flash · contenu tiré de tes ronéos UE5</p>
     </div></div>`, 'scr-title');
-  bind('[data-go]', (b) => { Sfx.play('paper'); ({ gardes: screenGardes, carnet: screenCarnet, quiz: screenQuiz, reglages: screenReglages })[b.dataset.go](); });
+  bind('[data-go]', (b) => { Sfx.play('paper'); ({ libre: screenLibre, gardes: screenGardes, carnet: screenCarnet, quiz: screenQuiz, reglages: screenReglages })[b.dataset.go](); });
   $('#badge').onclick = () => screenBadge(false);
   tickClock();
 }
@@ -911,7 +913,7 @@ function screenBulletin() {
 /* ================= CARNET ================= */
 let carnetTab = 'fiches';
 function screenCarnet() {
-  const tabs = [['fiches', 'Fiches'], ['savoir', 'Rang A et +++'], ['regles', 'Règles du Patron'], ['stats', 'Mes stats']];
+  const tabs = [['fiches', 'Fiches'], ['libre', 'Sans fin'], ['savoir', 'Rang A et +++'], ['regles', 'Règles du Patron'], ['stats', 'Mes stats']];
   render(`<header class="hdr"><button class="ib" id="back" aria-label="Retour">${ico('retour')}</button><h2>Carnet de l'externe</h2><span></span></header>
     <nav class="ctabs">${tabs.map(([k, t]) => `<button class="${carnetTab === k ? 'on' : ''}" data-t="${k}">${t}</button>`).join('')}</nav>
     <div class="carnet" id="cbody"></div>`, 'scr-carnet');
@@ -928,9 +930,15 @@ function screenCarnet() {
       }).join('')}</div></section>`;
     }).join('');
     bind('.fcard[data-id]', (b) => ficheModal(caseById(b.dataset.id)));
+  } else if (carnetTab === 'libre') {
+    carnetLibre(B);
   } else if (carnetTab === 'savoir') {
     const rows = [];
     CASES.forEach((c) => c.fiche.p.forEach(([t, tag]) => { if (tag === 'A' || tag === '+++' || tag === 'ECOS') rows.push({ t, tag, s: c.s }); }));
+    Object.entries(FICHES_L).forEach(([k, f]) => {
+      const m = MODELES.find((x) => x.fiche === k);
+      f.p.forEach(([t, tag]) => { if (tag === 'A' || tag === '+++') rows.push({ t, tag, s: m ? m.s : 'general' }); });
+    });
     const seen = new Set();
     const uniq = rows.filter((r) => { if (seen.has(r.t)) return false; seen.add(r.t); return true; });
     const qa = QUIZ.filter((q) => q.t === 'A');

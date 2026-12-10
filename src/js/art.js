@@ -325,11 +325,13 @@ function naevusSet(seed, odd, n = 7, picked = -1, reveal = false) {
   });
   return `<svg class="diag" viewBox="0 0 300 300" role="img" aria-label="Dos du patient">${s}</svg>`;
 }
-function zonaSVG() {
+/* Dos vu de derrière : le côté gauche du patient est à gauche de l'image */
+function zonaSVG(side = 'D') {
   const r = seeded(77);
   let s = `<rect width="300" height="300" fill="#e9dcc0"/>`;
   s += `<path d="M60,0 C50,90 52,190 66,300 L234,300 C248,190 250,90 240,0Z" fill="${SKINS[1]}" stroke="${INK}" stroke-width="3"/>`;
   s += `<path d="M150,0 V300" stroke="${SKINS_SH[1]}" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>`;
+  s += `<g${side === 'D' ? ' transform="translate(300,0) scale(-1,1)"' : ''}>`;
   s += `<path d="M150,120 C120,130 92,148 64,176" stroke="#c9473d" stroke-width="40" fill="none" opacity=".18" stroke-linecap="round"/>`;
   [[138, 126], [116, 136], [96, 150], [78, 166]].forEach(([x, y]) => {
     s += `<ellipse cx="${x}" cy="${y}" rx="14" ry="10" fill="#d2584c" opacity=".55"/>`;
@@ -338,8 +340,8 @@ function zonaSVG() {
       s += `<circle cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="3.6" fill="#f4ecdc" stroke="#8a4a3a" stroke-width="1.1"/><circle cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r=".9" fill="#8a4a3a"/>`;
     }
   });
-  s += `<text x="70" y="290" class="svgt sm">côté droit</text><text x="176" y="290" class="svgt sm">côté gauche</text>`;
-  return `<svg class="diag" viewBox="0 0 300 300" role="img" aria-label="Dos : éruption en bande à droite">${s}</svg>`;
+  s += `</g><text x="66" y="290" class="svgt sm">côté gauche</text><text x="180" y="290" class="svgt sm">côté droit</text>`;
+  return `<svg class="diag" viewBox="0 0 300 300" role="img" aria-label="Dos vu de derrière : éruption en bande à ${side === 'D' ? 'droite' : 'gauche'}">${s}</svg>`;
 }
 function purpuraSVG(pressed = false) {
   const r = seeded(31);

@@ -35,6 +35,7 @@ const Save = {
       reglages: { son: true, vitesse: 1 },
       stats: { notesOk: 0, notesTot: 0, consOk: 0, consTot: 0, urgOk: 0, urgTot: 0, patients: 0, sommeNotes: 0 },
       tuto: false,
+      libre: { best: 0, bestNuits: 0, parties: 0, patients: 0, dxOk: 0, vus: {}, run: null },
     };
   },
   load(fallback) {
@@ -47,6 +48,8 @@ const Save = {
     this.data.reglages = Object.assign(base.reglages, (d && d.reglages) || {});
     this.data.stats = Object.assign(this.defaults().stats, (d && d.stats) || {});
     ['cas', 'fiches', 'quiz', 'regles'].forEach((k) => { if (!this.data[k] || typeof this.data[k] !== 'object') this.data[k] = {}; });
+    this.data.libre = Object.assign(this.defaults().libre, (d && d.libre && typeof d.libre === 'object') ? d.libre : {});
+    if (!this.data.libre.vus || typeof this.data.libre.vus !== 'object') this.data.libre.vus = {};
     return this.data;
   },
   write() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); } catch (e) { /* stockage indisponible */ } },

@@ -1,0 +1,158 @@
+/* ============ libre-exam.js — la trousse d'examen complète (mode libre) ============
+   Chaque geste a un résultat normal par défaut ; le modèle de maladie remplace ce qui est anormal. */
+const TROUSSE = [
+  { g: 'Général', i: 'thermo', items: [
+    ['constantes', 'Constantes (PA, FC, FR, SpO2, T°)'],
+    ['aspect', 'Inspection générale (aspect, coloration, conscience)'],
+    ['glasgow', 'Score de Glasgow'],
+    ['ganglions', 'Aires ganglionnaires'],
+  ] },
+  { g: 'Tête et cou', i: 'oeil', items: [
+    ['otoscopie', 'Otoscopie'],
+    ['bouche', 'Bouche, langue et gorge'],
+    ['nasofibro', 'Nasofibroscopie'],
+    ['nuque', 'Raideur de nuque'],
+    ['nc', 'Paires crâniennes (yeux, face)'],
+  ] },
+  { g: 'Cœur et vaisseaux', i: 'coeur', items: [
+    ['ausc_cardio', 'Auscultation cardiaque (foyers)'],
+    ['ausc_cardio_dlg', 'Auscultation en décubitus latéral gauche'],
+    ['ausc_cardio_assis', 'Auscultation assis, penché en avant, en expiration'],
+    ['carotides', 'Auscultation des carotides'],
+    ['pa_2bras', 'Pression artérielle aux deux bras'],
+    ['pouls', 'Pouls périphériques'],
+    ['tj', 'Turgescence jugulaire'],
+    ['rhj', 'Reflux hépato-jugulaire'],
+    ['omi', 'Œdèmes des membres inférieurs (godet)'],
+    ['mollets', 'Mollets (palpation, Homans)'],
+    ['pieds', 'Pieds (chaleur, couleur, plaies)'],
+  ] },
+  { g: 'Poumons', i: 'steth', items: [
+    ['insp_thorax', 'Inspection respiratoire (lutte, faillite)'],
+    ['vv', 'Vibrations vocales'],
+    ['perc_thorax', 'Percussion du thorax'],
+    ['ausc_pulm', 'Auscultation pulmonaire'],
+    ['hippo', 'Hippocratisme digital'],
+    ['flapping', 'Recherche d\'un flapping (astérixis)'],
+  ] },
+  { g: 'Abdomen', i: 'main', items: [
+    ['insp_abdo', 'Inspection de l\'abdomen'],
+    ['ausc_abdo', 'Auscultation abdominale'],
+    ['palp_abdo', 'Palpation abdominale (quadrants)'],
+    ['perc_abdo', 'Percussion abdominale'],
+    ['murphy', 'Signe de Murphy'],
+    ['appendic', 'Manœuvres de la fosse iliaque droite (décompression, psoas)'],
+    ['orifices', 'Orifices herniaires (debout, à la toux)'],
+    ['foie', 'Foie et rate'],
+    ['flot', 'Signe du flot, du glaçon'],
+    ['tr', 'Toucher rectal'],
+  ] },
+  { g: 'Neurologique', i: 'marteau', items: [
+    ['force', 'Force musculaire (Barré, Mingazzini)'],
+    ['tonus', 'Tonus (mobilisation passive)'],
+    ['rot', 'Réflexes ostéotendineux'],
+    ['babinski', 'Réflexe cutané plantaire'],
+    ['sensibilite', 'Sensibilité'],
+    ['coord', 'Coordination (doigt-nez, marionnettes)'],
+    ['romberg', 'Romberg'],
+    ['marche', 'Observer la marche'],
+    ['nystagmus', 'Nystagmus, déviation (Fukuda)'],
+    ['tremblement', 'Observer un tremblement'],
+  ] },
+  { g: 'Os et articulations', i: 'doigt', items: [
+    ['rachis', 'Rachis (inspection, palpation, Schober)'],
+    ['lasegue', 'Manœuvre de Lasègue'],
+    ['pointes_talons', 'Marche sur les pointes et les talons'],
+    ['articulations', 'Articulations (inspection, palpation)'],
+    ['mains', 'Examen des mains'],
+    ['taille', 'Mesurer la taille'],
+  ] },
+  { g: 'Peau', i: 'note', items: [
+    ['peau', 'Inspection de la peau, des muqueuses'],
+    ['vitro', 'Vitropression'],
+    ['nikolsky', 'Frotter une peau saine (décollement ?)'],
+    ['peau_totale', 'Examen de tout le tégument (vilain petit canard)'],
+    ['dermoscopie', 'Dermoscopie'],
+    ['ongles', 'Ongles et cuir chevelu'],
+  ] },
+];
+const GESTE = {};
+TROUSSE.forEach((g) => g.items.forEach(([id, t]) => { GESTE[id] = { t, g: g.g }; }));
+
+const NORMAL = {
+  aspect: 'Bon état général. Conscient{e}, coloration normale, pas de sueurs.',
+  glasgow: 'Glasgow 15 (Y4 V5 M6).',
+  ganglions: 'Pas d\'adénopathie palpable.',
+  otoscopie: 'Tympans normaux : intègres, triangle lumineux et manche du marteau visibles.',
+  bouche: 'Langue, gencives et oropharynx normaux.',
+  nasofibro: 'Fosses nasales, pharynx et larynx normaux, cordes vocales mobiles.',
+  nuque: 'Pas de raideur méningée.',
+  nc: 'Oculomotricité normale, pupilles symétriques, face symétrique.',
+  ausc_cardio: 'Rythme régulier, B1 et B2 bien frappés, pas de souffle.',
+  ausc_cardio_dlg: 'À l\'apex : pas de souffle, pas de roulement.',
+  ausc_cardio_assis: 'Pas de souffle diastolique au bord gauche du sternum.',
+  carotides: 'Pas de souffle carotidien.',
+  pa_2bras: 'Pression artérielle symétrique aux deux bras.',
+  pouls: 'Pouls radiaux, fémoraux, poplités, tibiaux postérieurs et pédieux perçus et symétriques.',
+  tj: 'Pas de turgescence jugulaire.',
+  rhj: 'Pas de reflux hépato-jugulaire.',
+  omi: 'Pas d\'œdème des membres inférieurs.',
+  mollets: 'Mollets souples, indolores, symétriques.',
+  pieds: 'Pieds chauds, bien colorés, sans plaie.',
+  insp_thorax: 'Respiration calme, pas de signe de lutte ni de faillite.',
+  vv: 'Vibrations vocales normales et symétriques.',
+  perc_thorax: 'Sonorité normale et symétrique.',
+  ausc_pulm: 'Murmure vésiculaire présent et symétrique, pas de bruit surajouté.',
+  hippo: 'Pas d\'hippocratisme digital.',
+  flapping: 'Pas de flapping.',
+  insp_abdo: 'Abdomen plat, symétrique, sans cicatrice ni circulation veineuse collatérale.',
+  ausc_abdo: 'Bruits hydro-aériques présents et normaux.',
+  palp_abdo: 'Abdomen souple, dépressible, indolore.',
+  perc_abdo: 'Sonorité normale, pas de matité des flancs.',
+  murphy: 'Signe de Murphy négatif.',
+  appendic: 'Pas de douleur à la décompression ni à la flexion contrariée de la cuisse.',
+  orifices: 'Orifices herniaires libres, pas d\'impulsion à la toux.',
+  foie: 'Foie et rate non palpables.',
+  flot: 'Signe du flot négatif.',
+  tr: 'Toucher rectal normal, doigtier propre.',
+  force: 'Barré et Mingazzini tenus. Force normale et symétrique.',
+  tonus: 'Tonus normal.',
+  rot: 'Réflexes ostéotendineux présents et symétriques.',
+  babinski: 'Réflexe cutané plantaire en flexion des deux côtés.',
+  sensibilite: 'Sensibilité normale.',
+  coord: 'Coordination précise, pas de dysmétrie.',
+  romberg: 'Romberg négatif.',
+  marche: 'Marche normale.',
+  nystagmus: 'Pas de nystagmus, pas de déviation.',
+  tremblement: 'Pas de tremblement.',
+  rachis: 'Rachis souple et indolore, Schober normal (10 → 15 cm).',
+  lasegue: 'Lasègue négatif des deux côtés.',
+  pointes_talons: 'Marche sur les pointes et sur les talons possible des deux côtés.',
+  articulations: 'Pas de gonflement articulaire, pas de synovite, mobilité normale.',
+  mains: 'Mains normales, pas de déformation ni de nodosité.',
+  taille: 'Taille stable par rapport à celle de ses 20 ans.',
+  peau: 'Pas de lésion cutanée, muqueuses normales.',
+  vitro: 'Rien à tester : pas de lésion rouge.',
+  nikolsky: 'Pas de décollement.',
+  peau_totale: 'Pas de lésion suspecte sur l\'ensemble du tégument.',
+  dermoscopie: 'Pas de lésion suspecte.',
+  ongles: 'Ongles et cuir chevelu normaux.',
+};
+
+/* Constantes normales tirées au sort, le modèle peut en remplacer certaines */
+function constantesTxt(over, rnd) {
+  const r = rnd || Math.random;
+  const C = Object.assign({
+    PA: `${112 + Math.floor(r() * 22)}/${66 + Math.floor(r() * 14)}`, FC: 62 + Math.floor(r() * 20), FR: 13 + Math.floor(r() * 4),
+    SpO2: 97 + Math.floor(r() * 3), T: (36.5 + Math.floor(r() * 8) / 10).toFixed(1).replace('.', ','),
+  }, over || {});
+  if (typeof C.T === 'number') C.T = C.T.toFixed(1).replace('.', ',');
+  return `PA ${C.PA} mmHg · FC ${C.FC}/min · FR ${C.FR}/min · SpO2 ${C.SpO2} % · T° ${C.T} °C`;
+}
+
+/* Orientation finale : trois tampons */
+const ORIENT = [
+  { id: 'urgence', t: 'URGENCES', d: 'Prise en charge immédiate à l\'hôpital (urgences, SAMU, chirurgie)', col: 'r' },
+  { id: 'avis', t: 'AVIS / BILAN RAPIDE', d: 'Spécialiste ou examens dans les jours qui viennent', col: 'o' },
+  { id: 'domicile', t: 'DOMICILE', d: 'Traitement simple et surveillance, ou rassurer', col: 'g' },
+];

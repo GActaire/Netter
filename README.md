@@ -14,11 +14,22 @@ La progression (XP, fiches, stats, quiz) est enregistrée dans le navigateur. Po
 
 ## Ce qu'il y a dans la démo
 
-- **22 patients** répartis sur 9 services : sémiologie générale (tutoriel), pneumo, cardio, neuro, rhumato, derma, HGE, chirurgie digestive, ORL.
+- **La garde sans fin** : des patients générés au hasard (61 maladies, tous les cours mélangés), et c'est **toi qui tapes tes questions**. Voir plus bas.
+- **22 patients guidés** répartis sur 9 services : sémiologie générale (tutoriel), pneumo, cardio, neuro, rhumato, derma, HGE, chirurgie digestive, ORL. Questions à choisir : c'est le mode pour apprendre.
 - **208 questions flash** (« Le Flash du Patron ») avec répétition espacée : ce que tu rates revient plus souvent.
 - Un **carnet** : une fiche de cours débloquée par patient soigné, l'onglet « Rang A et +++ », les règles du Patron, tes stats.
 
-### Une consultation
+### La garde sans fin
+
+- Chaque patient est tiré au sort : maladie, âge, sexe, côté atteint, métier, visage. Le même modèle ne revient pas tout de suite, et ceux que tu n'as jamais vus passent en priorité.
+- **Tu tapes ce que tu dis** : l'accueil (bonjour, son nom, te présenter, question ouverte), puis tes questions, une idée à la fois. Le patient comprend les fautes de frappe, les abréviations (atcd, ttt, dcp…) et la dictée vocale du clavier. Sous chaque question, le jeu affiche ce qu'il a compris ; si ta phrase est ambiguë, il te propose deux interprétations.
+- **L'examen** : une trousse complète de 58 gestes rangés par appareil. Chaque geste coûte une minute, et seuls les gestes utiles comptent. Palpation des 9 quadrants, auscultation foyer par foyer, vitropression, otoscopie et peau totale sont jouables.
+- **La conclusion** : tu écris ton diagnostic (avec des suggestions pendant la frappe), puis tu tamponnes l'orientation : URGENCES, AVIS / BILAN RAPIDE ou DOMICILE.
+- **Les nuits** : 4 patients par nuit. Chaque nuit, les patients sont plus difficiles, tu as moins de temps et les points valent plus.
+- **Les fautes graves** : une urgence vitale renvoyée ou prise trop tard, ou un patient noté E. À la troisième, le Patron te retire ta garde. Cinq patients notés A ou B d'affilée effacent une faute. Ton record est gardé.
+- Chaque maladie rencontrée débloque sa fiche dans le carnet (onglet « Sans fin »).
+
+### Une consultation guidée
 
 1. **Accueil** : une seule bonne façon de dire bonjour (se présenter, vouvoyer, question ouverte). Rate-la et le patient se méfie : ses réponses deviennent évasives jusqu'à ce que tu regagnes sa confiance (reformulation, empathie, silence).
 2. **Interrogatoire** : chaque question coûte une minute. Les réponses importantes, le Patron te demande comment tu les **traduis en sémiologie** dans l'observation.
@@ -52,7 +63,11 @@ src/
   js/data-base.js       services, règles du Patron, rangs, objectifs
   js/data-cas-*.js      les patients
   js/data-quiz.js       les questions flash
-  js/engine.js          le moteur du jeu
+  js/engine.js          le moteur du jeu (gardes guidées, carnet, flash)
+  js/libre-nlp.js       garde sans fin : compréhension des questions tapées
+  js/libre-exam.js      garde sans fin : la trousse d'examen et les résultats normaux
+  js/libre-modeles-*.js garde sans fin : les modèles de maladies et leurs fiches
+  js/libre-engine.js    garde sans fin : générateur de patients, consultation, score, nuits
 build.mjs               assemble tout dans index.html
 tools/check.mjs         vérifie le format des données
 ```
@@ -84,6 +99,25 @@ CASES.push({
 ```
 
 Bonne réponse = toujours la première option (le jeu mélange à l'affichage). Sections d'interrogatoire : `hdm`, `atcd`, `ttt`, `vie`, `att`. Catégories d'examen : `const`, `insp`, `palp`, `perc`, `ausc`, `man`. Mini-jeux : `check`, `tri`, `grid`, `zones` (thorax ou abdomen), `pick`, `vitro`, `img`.
+
+### Format d'une maladie de la garde sans fin (résumé)
+
+```js
+MOD('ma-maladie', {
+  s: 'hge', age: [30, 70], sexe: 'MF', diff: 1, u: 12,     // u : facultatif, urgence vitale (actions tolérées)
+  look: { ex: 'douleur', sg: ['paleur'] }, main: ['dl_abdo', 'douleur'],
+  motif: 'Motif lu par l\'IOA', ouv: 'Ce que dit le patient après l\'accueil',
+  A: { debut: 'Réponse à « depuis quand ? »', fievre: 'Non.' },  // les intentions de libre-nlp.js ; sinon réponse normale
+  K: ['debut', 'fievre|aeg'],                            // questions attendues (a|b = l'une ou l'autre)
+  E: { constantes: { FC: 110 }, palp_abdo: { q: 'epi', r: 'Défense épigastrique.' } },  // examen anormal ; le reste est normal
+  KE: ['constantes', 'palp_abdo'],                            // gestes attendus
+  dx: ['Diagnostic', 'Synonyme accepté'], part: ['Diagnostic voisin'],
+  o: { urgence: 1, avis: 0.25, domicile: 0 }, fiche: 'cle-de-FICHES_L', // ou '@id-d-un-patient-guidé'
+  ind: 'Indice du Patron au téléphone',
+});
+```
+
+Repères dans les textes : `{e}` (e au féminin), `{cd}` / `{cdf}` (droit·e ou gauche), `{il}` / `{Il}`, `{monsieur|madame}`, `{job}`. `tools/check.mjs` vérifie chaque intention, chaque geste, chaque fiche et chaque repère.
 
 ---
 

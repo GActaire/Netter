@@ -3,13 +3,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { checkData } from './tools/check.mjs';
 
-const ORDER = ['util', 'art', 'data-base', 'data-cas-1', 'data-cas-2', 'data-cas-3', 'data-quiz', 'engine'];
+const ORDER = ['util', 'art', 'data-base', 'data-cas-1', 'data-cas-2', 'data-cas-3', 'data-quiz', 'libre-nlp', 'libre-exam', 'libre-modeles-1', 'libre-modeles-2', 'libre-modeles-3', 'engine', 'libre-engine'];
 
 const css = readFileSync('src/styles.css', 'utf8');
 const js = ORDER.map((n) => `/* ---------- ${n}.js ---------- */\n${readFileSync(`src/js/${n}.js`, 'utf8')}`).join('\n');
 if (/<\/script/i.test(js)) throw new Error('Le JS contient « </script> » : impossible de l\'insérer tel quel.');
 
-const report = checkData(ORDER.filter((n) => n !== 'engine').map((n) => readFileSync(`src/js/${n}.js`, 'utf8')).join('\n'));
+const report = checkData(ORDER.filter((n) => !n.includes('engine')).map((n) => readFileSync(`src/js/${n}.js`, 'utf8')).join('\n'));
 if (report.errors.length) {
   console.error('Données invalides :\n- ' + report.errors.join('\n- '));
   process.exit(1);
