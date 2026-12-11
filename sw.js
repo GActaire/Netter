@@ -1,6 +1,6 @@
 /* Netter — service worker : l'appli marche hors ligne et se met à jour toute seule.
    Généré par build.mjs (la version change à chaque build). */
-const VERSION = '9740d13860';
+const VERSION = '6ed9c41c61';
 const SHELL = 'netter-shell-' + VERSION;
 const IMG = 'netter-images-v1';
 const FONTS = 'netter-fonts-v1';
