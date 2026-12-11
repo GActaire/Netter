@@ -3,7 +3,7 @@
 //                           images libres de Wikimedia Commons.
 // node build.mjs --prive  → version privée (artifact Claude) : ../netter-prive/index.html + img/ (images des ronéos,
 //                           © TUTECS : elles restent hors du dépôt public).
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { checkData } from './tools/check.mjs';
@@ -40,7 +40,10 @@ if (PRIVE) {
   });
   console.log(`Version privée : ${out}/index.html (${(Buffer.byteLength(html) / 1024).toFixed(0)} Ko) + ${keys.length} images de ronéos · ${report.summary}`);
 } else {
-  const version = createHash('sha256').update(html).digest('hex').slice(0, 10);
+  // La version bouge dès que la page, le manifeste ou une icône change : les appli installées se mettent à jour
+  const h = createHash('sha256').update(html).update(readFileSync('manifest.webmanifest'));
+  readdirSync('app').sort().forEach((f) => h.update(f).update(readFileSync(`app/${f}`)));
+  const version = h.digest('hex').slice(0, 10);
   writeFileSync('index.html', html);
   writeFileSync('sw.js', readFileSync('src/sw.template.js', 'utf8').replace('__VERSION__', version));
   console.log(`Version publique : index.html (${(Buffer.byteLength(html) / 1024).toFixed(0)} Ko) + sw.js (version ${version}) · ${report.summary}`);
